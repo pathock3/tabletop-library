@@ -10,7 +10,7 @@ Patrick, January 1, 2027: "Look at how to play on every game. We want it to be m
 2. **A picture shows something happen**, left to right: a card, an arrow, what comes of it. Not decoration.
 3. **The game's own pieces and colours**, so that people know them when they meet them on the table: `t.art`, the monsters, the symbols, the faces of the dice. Where a real card would be too small to read, `t.chit` draws a simple one in its colour.
 4. **The order is the order of play**: what you do first, what comes of it, how it ends. What only comes up now and then is not a card.
-5. **Every rule and every judgment call is still there**, in words, under **All the rules**, folded. Nothing was lost when the pictures came. Numbers come from the data in both places.
+5. **Every rule is still there**, in words, under **All the rules**, folded. Nothing was lost when the pictures came. Numbers come from the data in both places. Where Patrick's rules are silent, the reading the game uses stands there as a plain rule, without saying that it was ours (`docs/OWNER-PREFERENCES.md`, Teaching).
 6. **It says what is true of this game**: with two players, with this rule switched on. Flip Wizard shows other cards when it is played with arrows.
 7. **It fits one screen** on an iPad, and nearly or wholly on an iPhone held upright, with Got it always in reach. On an iPhone held sideways it slides.
 

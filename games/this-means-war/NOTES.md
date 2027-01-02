@@ -47,7 +47,7 @@ His words, in order: "the first level should use that small map that we used to 
 - **Every ability at its proper time.** Checked for all six factions. Fixed: Mewtwo's Psychic could never be used (its button was only drawn on your own turn): now the side that has it is asked just before the other side leads. The Witch-king's All-Seeing Eye, "when deployed", works on the turn he is placed (it worked every turn). Hyper Beam and Mega Evolve said +4 and +8 on their buttons; they are +2 and +4. A stunned card cannot be picked while another can be played. Ditto shows the ability it copied. A card with an ability you can use has a gold ring, and picking it shows its ✨ button. Every question says which ability asks.
 - **A stolen card stays with the side that stole it** (Flip Allegiances, Mind Capture): it used to go back to its owner's survivors, and could be in two places after the battle (1 game in 8).
 - **Dragging:** a card, or all the cards you picked, onto a castle; a unit to where it goes; a card into the battle (one that may do more as it is played is chosen first, and asked); your hand into any order (this screen's own). Tapping does all of it too.
-- Sabotage, a 2 on Cause Chaos, does nothing: his card says "(?)".
+- Sabotage, a 2 on Cause Chaos, does nothing: his card says "(?)", the app "(nothing happens)" since January 2, 2027. Still open for him.
 
 ## Claude's overnight review (December 31, 2026)
 

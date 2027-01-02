@@ -13,7 +13,7 @@ Moved onto the engine on December 23, 2026 (roadmap step 3), and onto the engine
 
 ## What is the same
 
-Everything you see and tap: the main menu, Settings (bots, rounds, the thrift's seconds, hand limit, the bots' level, coloured backs, debug), the invites, the thrift through the face-down mess with the sand timer, grabbing, multi-select Put back, dragging and reordering the hand, building the figure (with the bonus slots and trait picks), the Changing Room Key, the reveal, the final standings, the round log, the art gallery and the invite rules, all on the fixed sideways stage with its "turn your iPad" strip. Your settings come along once.
+Everything you see and tap: the main menu, Settings (bots, rounds, the thrift's seconds, hand limit, the bots' level, coloured backs, and Everything face up, which was called Debug until January 2, 2027 and is still `debug` in the settings), the invites, the thrift through the face-down mess with the sand timer, grabbing, multi-select Put back, dragging and reordering the hand, building the figure (with the bonus slots and trait picks), the Changing Room Key, the reveal, the final standings, the round log, the art gallery and the invite rules, all on the fixed sideways stage with its "turn your iPad" strip. Your settings come along once.
 
 ## What differs from the original
 

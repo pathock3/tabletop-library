@@ -325,7 +325,7 @@ const ThisMeansWarTable = (() => {
     faction(t, { id, other }) {
       const f = E.FAC[id], g = t.view.g, owner = g && g.fac.includes(id) ? g.fac.indexOf(id) : 1;
       return wide(t, [t.title(f.name, { style: { color: f.color } }), t.text(`${f.universe} · every card in the faction (each side's deck has these 17 cards)`, 'p'),
-        t.grid(D.cards.map(c => t.col([card(t, { type: c.id, owner }, [id, id]), t.text(`${c.copies} in the deck${(f.play || {})[c.id] ? ' · ability playable' : ''}`, 'small')], 'refcard')), 'refgrid'), other ? big(t, `Show ${E.FAC[other].name} instead`, { open: 'faction', arg: { id: other, other: id } }) : null]);
+        t.grid(D.cards.map(c => t.col([card(t, { type: c.id, owner }, [id, id]), t.text(`${c.copies} in the deck`, 'small')], 'refcard')), 'refgrid'), other ? big(t, `Show ${E.FAC[other].name} instead`, { open: 'faction', arg: { id: other, other: id } }) : null]);
     },
     units(t) {
       const { v, me, s } = look(t), mine = v.units.filter(u => u.owner === me);

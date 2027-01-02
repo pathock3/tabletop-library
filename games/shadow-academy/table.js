@@ -208,7 +208,7 @@ const ShadowAcademyTable = (() => {
       t.stack([
         going ? t.button('Continue', { look: 'go', size: 'main', do: 'continue' }) : null,
         t.button('New duel', { look: going ? '' : 'go', size: going ? 'std' : 'main', set: { page: 'custom' } }),
-        [t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })], [t.button('Rules to try', { open: 'rules' }), t.achievements('', { loose: true })],
+        [t.button('How to play', { open: 'how' }), t.button('Settings', { do: 'settings' })], [t.button('Ways to play', { open: 'rules' }), t.achievements('', { loose: true })],
       ]),
       t.credits(),
     ], { look: 'menu', whole: true, grow: 1.4 });
@@ -245,7 +245,7 @@ const ShadowAcademyTable = (() => {
   };
   const sheets = {
     how: t => ({ kids: [how(t, t.view && t.view.set || choices(t).rules), t.button('Got it', { look: 'go', close: true })] }),
-    rules: t => { const c = choices(t); return { title: 'Rules to try', kids: [t.text('Rules with more than one good answer. Try each way and see which plays best.', 'say'), Object.entries(D.choices).map(([k, q]) => t.col([t.text(q.name, 'label'), t.choice(c.rules[k], q.list, v => change(t, { rules: Object.assign({}, c.rules, { [k]: v }) })), t.text(NOTES[k][c.rules[k]], 'why')], 'rule')), t.button('Done', { look: 'go', close: true })] }; },
+    rules: t => { const c = choices(t); return { title: 'Ways to play', kids: [t.text('Choose how your next duel is played.', 'say'), Object.entries(D.choices).map(([k, q]) => t.col([t.text(q.name, 'label'), t.choice(c.rules[k], q.list, v => change(t, { rules: Object.assign({}, c.rules, { [k]: v }) })), t.text(NOTES[k][c.rules[k]], 'why')], 'rule')), t.button('Done', { look: 'go', close: true })] }; },
     story: t => ({ title: 'What happened', kids: [t.scroll(t.view.told.slice().reverse().map(e => t.text(`**Round ${e.round}** ${words(t, e)}`, 'line' + (e.seat === t.me ? '' : ' foe'))), 'story'), t.button('Close', { close: true })] }),
     reserve: t => ({ title: 'Your reserve', kids: [t.text('Always for sale. A creature from here comes back when it is defeated.', 'say'), t.row(items(t.view, at('cheap', t.me)).slice().sort((a, b) => E.card(a).cost - E.card(b).cost).map(p => Object.assign(face(t, p, 'pickme', { price: true, dmg: true }), { key: 'reserve-' + p, target: undefined, run: u => { u.v.sel = null; const m = legal(u, x => x.move === 'buy' && x.args.card === p)[0]; if (m) { u.close(); u.play(m); } else u.toast(u.view.turn !== u.me ? 'Wait for your turn' : u.view.magic < E.card(p).cost ? `It takes ${E.card(p).cost} ✨` : 'Your bench is full'); } })), 'offer'), t.button('Close', { close: true })] }),
     shields: t => ({ title: 'Your shields', kids: [t.text('Only you can see these. The first to break is on the left.', 'say'), t.row(items(t.view, at('shields', t.me)).slice().reverse().map(p => { const c = E.card(p); return t.card({ pic: c.icon, name: c.name, hp: big(c) ? `${EL[c.element].icon} ♥ ${c.health}` : 'Spell' }, { look: 'held ' + c.kind, style: { '--e': tint(c) } }); }), 'offer'), t.button('Close', { close: true })] }),

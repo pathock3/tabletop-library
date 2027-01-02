@@ -1,6 +1,6 @@
 # How Patrick wants games to look, feel and teach
 
-Read this before changing anything a player sees. It comes from feedback he has repeated across many games, so building to it saves him asking twice. For a game that has the layout he made for it, that layout already does most of it: keep it.
+Read this before changing anything a player sees. It comes from feedback he has repeated across many games. A game that has the layout he made for it keeps that layout.
 
 ## Asked for again and again
 
@@ -54,11 +54,11 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **One way to start.** Never Start, Resume and Continue side by side: one or two buttons, and a list of levels where there are levels. The buttons of a menu match: same font, colour, shape and width (December 27, 2026).
 - **One menu in each game**, and short: Undo, Restart, playing with others, settings, the game's main menu. How to play, the version and a new game against somebody are on the main menu only. One button for it everywhere (`spec/menu.md`). Settings is one screen inside it, and on the main menu: the word, no gear. The rest of the table is about the game.
 - **The library and each game's main menu are very attractive**: art, a clear title, the game's theme, friendly buttons. Never a plain list.
-- Every game's main menu has **‹ Library** (`t.library`) in the corner, shaped like Menu (`spec/buttons.md`), then How to play, Settings and Achievements as buttons of their own, in that order (in Pokémon Roll! Achievements is inside the Hall of Fame; never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"; Patrick, December 28, 2026: "The games should have consistent footers"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
+- Every game's main menu has **‹ Library** (`t.library`) in the corner, shaped like Menu (`spec/buttons.md`), then How to play, Settings and Achievements as buttons of their own, in that order (in Pokémon Roll! Achievements is inside the Hall of Fame; never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
 - **What has its own button on the table is not in the menu too** (Torn Treasure's Tiles). Nothing that starts a new game stands among the ways to join this one. A panel closes with a tap beside it, without an X (December 27, 2026).
-- Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
+- Don't label the player with their own name or colour. Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
 - The shelf shows games as proper boxes on wooden shelves. A box feels like the game itself, true to it, exciting, and like a toy you want to pick up (`docs/box-art.md`).
-- The bookcase is all wood, a dark walnut, against a deep red wall, with the library's name on its arched top (picked from ten pictures, December 31, 2026). He didn't want a gold sign, pieces standing on top, or a line up there saying who designed the games: About, at the bottom, and every game say it.
+- The bookcase is all wood, a dark walnut, against a deep red wall, with the library's name on its arched top. He didn't want a gold sign, pieces standing on top, or a line up there saying who designed the games.
 - The library shows the games he wants played first, with no heading, and the others under a big **Works in Progress**. He says which game goes where. One heading is enough. Sort and filter are "in there in one place", behind one button (December 31, 2026). Filters combine. How it works: `spec/publishing.md`.
 - The boxes nearly fill the width there is, on every screen. On a phone the bookcase reaches both edges, so the red wall shows above and below it but not beside it (December 31, 2026).
 - Every box has the same angle and depth, its name on the spine, a border in its own colour, never gold or black at first.
@@ -94,7 +94,8 @@ How it is built, and his words on what belongs in which tier: `spec/achievements
 
 - **First-time tips**: short, one at a time, once per device when something comes up, never before the game starts. "Teach me how to play" turns them on.
 - A rules reminder comes the first time a rule matters. No tip for what the player can see.
-- **How to play is pictures, not a block of text** (`spec/how-to-play.md`): steps, and every rule and judgment call folded under them.
+- **How to play is pictures, not a block of text** (`spec/how-to-play.md`): steps, and every rule folded under them.
+- **The app talks to a player, never to the designer** (January 2, 2027): "We don't want anything designer facing in the app." No calls of ours, no "the rulebook says", no playtest remarks: a plain rule instead, the rest in `NOTES.md` (`tests/player-words.test.js`).
 - **Rules text matches the data exactly.** When a number changes, so does every help page, tip, caption and card that states it.
 
 ## Feel

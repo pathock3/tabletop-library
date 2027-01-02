@@ -167,7 +167,6 @@ const ThriftShopTheme = String.raw`
 .gart svg { width: 100%; height: auto; display: block; border-radius: 8px; max-height: 170px; }
 .rules { width: min(1000px, 100%); }
 .rrow { background: #ffffff10; border-radius: 10px; padding: 8px 10px; font-size: 14px; line-height: 1.3; }
-.rrow .code { display: block; font-size: 11px; color: #9fe3c8; user-select: text; -webkit-user-select: text; word-break: break-all; }
 .rrow .small { color: var(--gold); }
 .shopfront { padding: 0 0 0; gap: 0; justify-content: flex-start; background: radial-gradient(ellipse 80% 50% at 50% 38%, #3aa6a0 0%, #17595a 55%, #0f2a2b 100%); overflow: hidden; }
 .shopfront .t-link.libback { z-index: 8; }
@@ -299,7 +298,7 @@ const ThriftShopTheme = String.raw`
 .im .v, .ln.me .n { font-weight: 900; } .row2 em { font-style: normal; } .flip .small { font-size: 11.67px; }
 .log { border-radius: 12px; border: 2px solid #ffffff30; background: #00000050; color: var(--text); padding: 10px 12px; }
 .sheet .btn.armed { background: linear-gradient(#ffe6a0, #f2b63a 55%, #d19320); color: var(--ink); border: 0; box-shadow: 0 12px 22px #0008; }
-.rrow .small { font-size: 11.67px; } .rrow .code { font-family: monospace; }
+.rrow .small { font-size: 11.67px; }
 .howto h3:first-child { font-size: 28px; }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 @media (min-width: 700px) { .t-shade { align-items: center; } .t-sheet { border-radius: 24px; } }
