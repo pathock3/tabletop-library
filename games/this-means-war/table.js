@@ -141,6 +141,7 @@ const ThisMeansWarTable = (() => {
     if (step && state(step.id) !== 'beaten') return step;
     return won && !finale(L) && last.state === 'open' && all.filter(l => (levelOf('finale').any || []).includes(l.id) && l.state === 'beaten').length === 1 ? levelOf('finale') : null;
   }
+  const again = t => ({ do: 'home', at: { page: t.view.camp === undefined ? 'home' : 'campaign', pick: t.view.camp && t.view.camp !== 'finale' ? null : { mode: t.view.net ? 'net' : t.view.mode, camp: t.view.camp, first: null }, back: true } });
   // the end of a war: in the campaign the way on, else another one
   function onwards(t, { s, me }) {
     const L = levelOf(t.view.camp), won = s.winner === me, page = look => big(t, 'Campaign', { do: 'home', at: { page: 'campaign' } }, look); if (!L) return [big(t, 'Play again', again(t), 'gold'), big(t, 'Main menu', { do: 'home' }, 'ghost')];

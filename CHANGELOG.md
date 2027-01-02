@@ -1,5 +1,6 @@
 # Changelog
 
+- **This Means WAR!: the end of a war outside the campaign works again.** Tonight's shorter menu took out a part that screen still needed. A new check reads every line of every game for the same mistake; there was no other.
 - **An achievement is told on one device only (Patrick, Jan 1).** With Sync saves on, what you earned on another device counts on this one without an alert, and so does the notice about a box that lost its gold.
 - **One More…: a new card back (Patrick, Jan 1).** The name of the game, with two gems and a bomb as its three dots. It is on the deck, in How to play and on the physical cards. The orange dot is gone, also from the small gem beside the cards left.
 - **Every game: an achievement is an alert at the top (Patrick, Jan 1).** It goes away by itself after four seconds, also when you win, and no bar stays at the bottom. Several at once stand under each other. A tap still opens that achievement.
