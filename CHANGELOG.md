@@ -1,5 +1,6 @@
 # Changelog
 
+- **Three boxes have a new colour (Patrick, Jan 2).** Pokémon Roll! is royal blue, Mini Roll & Writes is pink, and Memorize Pi is a brighter blue, so it no longer looks like Midnight. Their covers are the same.
 - **Every button in every game is one of the engine's, in one set of sizes (Patrick, Jan 2).** The main button is 72 high on an iPad and 56 on an iPhone, every other one 60 and 48, all with the menu button's round corners and never a bar across the screen. Games keep their colours and fonts. Nine clashes this showed are gone, among them ten number buttons that ran off a phone in Where's the Lie? and Torn Treasure's setup choices that lay on each other on a phone held sideways.
 - **Midnight takes the place of platinum (Patrick, Jan 2).** A game with every gold and platinum achievement has a black box now, with a thin gold line round its picture, tiny gold stars and gold letters. The achievements, the filter and every note say Midnight too. Everything you have earned stays yours.
 - **One More…: a tidier deck and discard pile (Patrick, Jan 2).** The top card of the deck lies straight on the cards under it. The discard pile is smaller, so its bombs no longer reach into the scores or onto the deck, and it sits in the middle between them.
