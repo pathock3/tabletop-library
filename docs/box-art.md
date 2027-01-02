@@ -35,6 +35,7 @@ He was shown two new ideas beside the old box for every game, and picks for hims
 - **New, from the first round:** Blockzilla, Dig Dig BOOM! (the drill), Flip Wizard, GLADIATORS, Kingslayer, Memorize Pi, OMG Babies!, One More…, This Means WAR!, Thrift Shop, Treasures of Time, Zombie Force 2.
 - **New, from the second round** (December 31, 2026): Advanced Counting, Mini Roll & Writes, Mountaineering, Pokémon Roll!, Stackjack, Torn Treasure.
 - **The old box stays:** Shadow Academy, Triathlon. Their art is his choice: don't redraw it or put the shared border on it unasked.
+- **Box colours**, January 2, 2027, after a look at all 20 in every state: "Pokemon Roll to have that royal blue box, and Mini Roll and Writes to have that pink box, and Memorize Pi to have that lighter, brighter blue box." Memorize Pi's navy was too close to Midnight. The other colours and every cover stayed.
 - For Advanced Counting he asked that the cards that are up lie at random, "and the ones that have been flipped should be sequential. So if there are 7 face up, it should be numbers 1 to 7."
 
 ## The look the new boxes share
@@ -51,7 +52,7 @@ For the shelf to read as one set. The six points above come first; where one of 
 
 ## The box around it
 
-The engine draws the box (`engine/box.js`, December 31, 2026): every one at the same angle and depth, a border in the game's `accent` round the picture, and its name on the spine. So a picture has no box, edge or shadow of its own. Pick an `accent` that goes with the picture and doesn't look gold or black: boxes turn gold, then Midnight, which is black with gold (`spec/achievements.md`).
+The engine draws the box (`engine/box.js`, December 31, 2026): every one at the same angle and depth, a border in the game's `accent` round the picture, and its name on the spine. So a picture has no box, edge or shadow of its own. Pick an `accent` that goes with the picture, isn't a twin of a neighbour's, and doesn't look gold or black: boxes turn gold, then Midnight, which is black with gold (`spec/achievements.md`).
 
 ## Making one
 

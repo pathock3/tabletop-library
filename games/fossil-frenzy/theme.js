@@ -153,7 +153,6 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .ghost { margin-top: 10px; }
 .mode { flex-direction: column; gap: 4px; margin-top: 14px; background: var(--panel); border: 2px solid var(--line); }
 .mode:active { transform: translateY(3px); }
-.mode b { font-size: 22px; }
 .mode small { color: inherit; opacity: .85; }
 .levels { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
 .lvl { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 96px; padding: 12px 18px 12px 14px; text-align: left; border-radius: 18px; background: var(--panel); border: 2px solid var(--line); box-shadow: 0 5px 0 rgba(0,0,0,.35); }

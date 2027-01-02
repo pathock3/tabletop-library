@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..');
 let jsdom = null;
 for (const d of [process.env.TL_NODE_DEPS && path.join(process.env.TL_NODE_DEPS, 'node_modules', 'jsdom'), 'jsdom'].filter(Boolean)) { try { jsdom = require(d); break; } catch (e) { /* next */ } }
 const skip = !jsdom && 'jsdom is not available';
-const ENGINE = ['core', 'button', 'store', 'net', 'table'].map(f => fs.readFileSync(path.join(ROOT, `engine/${f}.js`), 'utf8'));
+const ENGINE = ['core', 'menubutton', 'button', 'store', 'net', 'table'].map(f => fs.readFileSync(path.join(ROOT, `engine/${f}.js`), 'utf8'));
 let NET = null;
 test.before(async () => { if (jsdom) NET = await roomNet(); });
 const online = w => Object.assign(w, { WebSocket: NET.WebSocket(w), fetch: NET.fetch, TextEncoder, TextDecoder });

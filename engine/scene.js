@@ -323,7 +323,7 @@
   // the sizes for a finger that are the same in every game, whatever its theme says (after it, so it counts)
   const TOUCH = `
 ${TL.button.size} .t-stage { --btn-main: 72px; --btn: 60px; --btn-small: 50px; }          /* (a table drawn at one size and then scaled as a whole: its buttons are in that drawing's own size, as its menu button is) */
-.t-root .t-btn { display: inline-flex; flex-flow: row nowrap; align-items: center; justify-content: center; gap: calc(var(--b) * .03) calc(var(--b) * .14); text-align: center; } .t-root .t-btn.t-noted { flex-direction: column; } .t-root .t-btn.t-camp { justify-content: space-between; }
+.t-root .t-btn { display: inline-flex; flex-flow: row nowrap; align-items: center; justify-content: center; gap: calc(var(--b) * .03) calc(var(--b) * .14); text-align: center; } .t-root .t-btn.t-noted { flex-direction: column; } .t-root .t-btn.t-camp { justify-content: space-between; } .t-root .t-btn.t-camp > :only-child { margin: 0 auto; }
 ${TL.button.css('.t-root .t-btn')}
 ${TL.button.css('.t-root .t-btn.t-small', 'small')}
 ${TL.button.css('.t-root .t-btn.t-main', 'main')}
