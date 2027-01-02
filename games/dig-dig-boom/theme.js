@@ -229,7 +229,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .enddone .foot .btn { min-height: 72px; font-size: 24px; min-width: 190px; padding: 14px 26px; }
 .enddone .foot { gap: 14px; }
 .gmenu-back { position: absolute; inset: 0; z-index: 18; background: rgba(0,0,0,.45); }
-.gmenu { position: absolute; z-index: 19; right: max(10px, env(safe-area-inset-right)); width: 240px; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 16px; background: linear-gradient(180deg, #3d2c1f, #2a1e15); border: 2px solid #6a4e34; box-shadow: 0 14px 30px rgba(0,0,0,.55); }
+.gmenu { position: absolute; z-index: 19; left: max(10px, env(safe-area-inset-left)); width: 240px; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 16px; background: linear-gradient(180deg, #3d2c1f, #2a1e15); border: 2px solid #6a4e34; box-shadow: 0 14px 30px rgba(0,0,0,.55); }
 .gmenu .t-button { min-height: 50px; border-radius: 12px; background: rgba(255,255,255,.07); font-weight: 800; font-size: 17px; text-align: left; padding: 0 14px; }
 .gmenu .t-button:disabled { opacity: .35; }
 .gmenu .t-button:active { background: rgba(255,255,255,.16); }
@@ -333,7 +333,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .play.scaled { --top: calc(max(env(safe-area-inset-top, 0px) / var(--k, 1), 4px) + 6px); }
 .play { padding-top: 0; }
 .home { padding-top: var(--top); }
-.gmenu { top: calc(var(--top) + 64px); }
+.gmenu { top: calc(var(--top) + var(--menu) + 10px); }
 .panel { padding-top: var(--top); }
 .panel.setup { padding-top: var(--top); }
 .logo { line-height: 1.02; }
