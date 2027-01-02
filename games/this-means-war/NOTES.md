@@ -129,4 +129,4 @@ The signature moves count against any computer, won or lost; a faction that join
 
 ## A tap skips animations
 
-- **A tap skips what still moves** (Patrick, January 1, 2027, of every game), and a tap on the board while your rival plays brings their next move (`t.urge`), unless it is on a unit of yours, which it shows.
+- **A tap speeds up your rival's turn** (Patrick, January 1, 2027, of every game: `spec/taps.md`), wherever it is; on a unit of yours it shows that unit as well.

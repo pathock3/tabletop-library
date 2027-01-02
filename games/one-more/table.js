@@ -206,7 +206,7 @@ const OneMoreTable = (() => {
     who: { bot: true, people: 'A person', here: true, online: true, was: t => ((t.keep('choices', {}) || {}).who === 'two' ? 'here' : 'bot') },
     versus: { names: true, start: (t, names) => ({ players: names.map((n, i) => ({ kind: 'human', name: n || 'Player ' + (i + 1) })) }) },
     css: OneMoreTheme, pictures: { back: CARD_BACK }, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
-    rush: { theirs: 'faster' },          // a tap in a rival's turn makes it go faster and leaves nothing out (Patrick, January 1, 2027: "tapping could speed up the animation for the other player's turn, but it doesn't skip it")
+    rush: { mine: 'skip', theirs: 'faster' },          // a tap in a rival's turn makes it go faster and leaves nothing out (Patrick, January 1, 2027: "tapping could speed up the animation for the other player's turn, but it doesn't skip it")
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--mini': d.mini.toFixed(3), '--odds': d.odds + 'px', '--on': d.on + 'px', '--sc': d.sc + 'px', '--bar': d.bar + 'px' }; },
     after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },

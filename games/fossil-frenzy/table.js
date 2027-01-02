@@ -128,10 +128,10 @@ const TornTreasureTable = (() => {
   const endIf = (t, key) => { const g = read(t.view); if (keyOf(g) === key && mine(t, g)) endTurn(t); };          // (after a film: only if the game is still where it started)
   function release(t) { if (!t.v.waiting) return; t.v.waiting = false; hold(t); }          // the computer's End turn is made now
   const results = t => { if (t.ending && !t.v.seen) { t.v.seen = true; return true; } return false; };
-  // before a touch on the table counts: does it only skip ahead, or show the results? A finished turn of a computer's ends with it
+  // before a touch on the table counts: does it only make a computer's turn go faster, or show the results? A finished turn of a computer's ends with it
   function ready(t) {
     if (results(t)) return null; let g = read(t.view);
-    if (playing(t, g)) { t.hurry(); return null; }
+    if (playing(t, g)) return null;          // (it goes faster, and nothing it turned over is left out: you are to remember it. scene.js, rush)
     if (g.over || carded(t)) return null; release(t); g = read(t.view); return mine(t, g) ? g : null;
   }
   function touchCell(t, id) {
@@ -143,7 +143,7 @@ const TornTreasureTable = (() => {
     else if (mayEnd(g)) endTurn(t);          // once a tile is flipped, a tap anywhere ends the turn
   }
   const touchSet = (t, i) => { const g = ready(t); if (g && mayDig(g)) t.play({ move: 'bank', args: { set: i } }); };
-  const nothing = t => { if (t.front || results(t)) return; const g = read(t.view); if (playing(t, g)) t.hurry(); else if (!carded(t) && mine(t, g) && mayEnd(g)) endTurn(t); };
+  const nothing = t => { if (t.front || results(t)) return; const g = read(t.view); if (!playing(t, g) && !carded(t) && mine(t, g) && mayEnd(g)) endTurn(t); };
 
   // ---------------- what just happened: films, reminders, the opponent's word ----------------
   function begin(t) {

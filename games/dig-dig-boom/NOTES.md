@@ -245,4 +245,4 @@ Which cards were used comes from the Dig's own log (an entry with `card`), so Un
 
 ## A tap skips animations
 
-- **A tap skips what still moves** (Patrick, January 1, 2027, of every game: "Apply tap to skip to all games, as relevant, smartly"): packs torn open, cards dealt, dice, the sweep between places. Settled by me: not with two at one iPad, where the other one may be watching it; the sums after a Dig and the Leaderboard keep their own ways to skip (a tap, Fast forward).
+- **A tap skips what still moves** (Patrick, January 1, 2027, of every game: "Apply tap to skip to all games, as relevant, smartly"): packs torn open, cards dealt, dice, the sweep between places. Since his later word that day ("speed up is generally better") a tap on nothing makes them go faster instead, and so do the sums after a Dig, which a second tap skips (`spec/taps.md`). Settled by me: not with two at one iPad, where the other one may be watching it; the sums after a Dig and the Leaderboard keep their own ways to skip (a tap, Fast forward).

@@ -1,7 +1,7 @@
 /* =====================================================================
    TL SCENE, FILMS (SPEC 3.5; how to: spec/table-layouts.md): a short film above the table: two halves that fly together and up to their
    player, a chest that opens. Its actors are parts like any other, put where the table's own parts stand and moved by keyframes. While it
-   plays, a touch anywhere takes it to its end.
+   plays, a touch anywhere makes it go faster, and another one takes it to its end (spec/taps.md).
 
      t.film(name, { make(at) -> [actor, …], ms, value, settle, moments, lets, told, landed(t), then(t) })       false when nothing may move (then nothing is shown and nothing of it is called)
        make: asked once the table is drawn as it now is. at(key) -> { x, y, w, h }: the middle and the size of the part or piece with that key, or null

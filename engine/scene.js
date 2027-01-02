@@ -54,15 +54,15 @@
                              hidden), off when it is back
        camera: { places, at(t), moves }      the game's screens as places on one table (camera.js; moves as there, a function is also handed t): what lies in the part with key 'view' pans, dives or zooms from one to the next.
                              at(t) may also be { key: place }: several views, each with its own camera (two seats side by side). above: true: the front screen is the table seen from above (camera.js, places with a name)
-       rush: false | { mine, theirs, speed, when(t), keeps(key), also, moves, alone }      a touch never waits, in every game: whatever still moves (parts that come in, fly or glide, marks, the camera, dice, numbers that count) is there at
+       rush: false | { mine, theirs, speed, when(t), keeps(key), also, moves, alone }      what a touch does to what moves, in every game (the rule and why: spec/taps.md): on nothing it makes it go faster, on something that acts whatever still moves (parts that come in, fly or glide, marks, the camera, dice, numbers that count) is there at
                              once, what goes on by itself (cue) goes on, and the touch still does what it was on. A touch on nothing, with nothing left that moves, brings a computer player's next move, one for each
                              touch, when nobody at this screen has something to do. Dice end where they lie and are seen first. Not for a cue with waits: true (something to be read, or with a way of its own to
                              skip it), nor on the main menu's own pictures. false, or when(t) false: not here, not now (a race by the clock; two people who each watch something at one screen). keeps: marks that stay.
                              also: a selector of the theme's own animations that end too (they play on otherwise). moves: any touch brings on a cue that is a move, and all of them, until somebody has something to do.
                              alone: a touch on nothing that skipped something is not handed to `nothing`. t.rushed: this touch skipped or sped up something (so don't tell somebody who only did that what they should have touched)
                              mine, theirs: 'skip' | 'faster' | (thing, t) => either one      what a touch does to what moves, while somebody at this screen has something to do, and during another player's turn.
-                             'skip' (when left out): it is there at once. 'faster': nothing is left out, it only goes `speed` times as fast (2), and the computer player thinks as much quicker, until that turn is
-                             over (mine: until all lies still). A function decides for each thing: { kind, key }: 'fly' (a part or a piece on its way; key: the piece, or the part's key), 'mark', 'count', 'cue',
+                             Left out: as in spec/taps.md. 'skip': it is there at once. 'faster': nothing is left out, it only goes `speed` times as fast (2), and the computer player thinks as much quicker, until that turn is
+                             over (mine: until all lies still). A function decides for each thing, '' as left out: { kind, key }: 'fly' (a part or a piece on its way; key: the piece, or the part's key), 'mark', 'count', 'cue',
                              'move' (what a computer player does next), 'film', 'camera', 'dice' (these two: from the next one on). least: ms on a cue, and botLeast of the game: no touch makes it shorter than that.
                              t.fast: is it going faster now
        hints: true           (or what their names on the device begin with: 'look-') t.hints(): are the prompts above the table wanted (Settings' row 'hints': Auto, until one game is finished; On; Off)
@@ -701,7 +701,10 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
     // ---- faster instead of at once (rush: mine, theirs) ----
     // whose turn it is for this screen: another player's, when nobody here may act
     const theirs = () => !!frame && !o.front && !frame.over && !!(frame.active || []).length && !frame.active.some(i => (frame.mine || []).includes(i));
-    const tapDoes = (kind, key) => { const w = HASTE && (theirs() ? HASTE.theirs : HASTE.mine); return (typeof w === 'function' ? w({ kind, key }, t) : w) || 'skip'; };
+    // what the touch does to this thing: as the game says, or else: faster, with nothing left out; but there at once when the touch is on something that acts (the player goes on), and dice always (what
+    // they show is seen). acts: that touch
+    let acts = false, came = 0, hurried = 0;
+    const tapDoes = (kind, key) => { const on = theirs(), w = HASTE && (on ? HASTE.theirs : HASTE.mine); return (typeof w === 'function' ? w({ kind, key }, t) : w) || (kind === 'dice' || (!on && (acts || kind === 'camera' || (kind === 'film' && /^pile-/.test(key)))) ? 'skip' : 'faster'); };
     let fast = null; const SPEED = (HASTE && HASTE.speed) || 2, brisk = (kind, key) => (fast && tapDoes(kind, key) === 'faster' ? 1 / SPEED : 1), whose = () => (frame ? [playing, frame.over, frame.active].join() : '');
     // a timer that a touch can make faster. kind: as above; null: never (it is to be read). least: not sooner than this, whatever is touched
     const clocks = new Set(), stop = q => { if (q && q.arm) { clearTimeout(q.id); clocks.delete(q); } else clearTimeout(q); };
@@ -796,7 +799,9 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
       if (outside && rolling) settle();
       if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); for (const q of tallies.values()) q.timers.forEach(stop); tallies.clear(); shows.clear(); tosses.slice().forEach(catches); rolls.clear(); if (hand && hand.held) hand.held.stop(); hand = null; cut(); covering = null; waited = false; }
       if (f.viewer >= 0) covering = null;
-      frame = f; last = text; if (fast && fast.who !== whose()) slower(); sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
+      const other = theirs(); frame = f; last = text; if (other && !theirs()) came = Date.now();
+      if (fast && fast.who !== whose()) { if (fast.other && theirs()) fast.who = whose(); else slower(); }          // (one rival after another: it stays as fast until it is somebody's turn here)
+      sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
       if (outside) { const others = game.atOnce === true && was && TL.table && TL.table.state && TL.table.state.session;          // (people who act at once: somebody else's move leaves what this one has picked, or is reading)
         const stays = !!sheet && !!was && f.n > so && /^(menu|how|help|helps)$/.test(sheet.name);          // (the menu and How to play are about no card on the table: a computer's move that was on its way doesn't shut them)
@@ -918,7 +923,10 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
     const quick = x => x && x.n.quick;          // (a part that answers as the finger lands, not as it lifts)
     R.addEventListener('pointerdown', e => {
       if (e.pointerType !== 'mouse' && !pan && holds() && !(press && press.id === e.pointerId) && !(hand && hand.id === e.pointerId)) { const way = roams(e.target); if (way) { clearTimeout(holdT); holdAt = null; pan = { id: e.pointerId, x: e.clientX, y: e.clientY, way, left: way.el.scrollLeft, top: way.el.scrollTop, on: false }; } return; }
-      if (e.button > 0 || hand) return; skip = false; rushed = rush(); const h = at(e), x = h && nodes[+h.dataset.n]; if (film && !(film.x.lets && h)) return;
+      if (e.button > 0 || hand) return; skip = false; const h0 = at(e); acts = !!h0 && !(film && !film.x.lets);
+      // (a touch that was still meant to hurry the rival, as the turn came over: it is no move)
+      const stray = acts && !theirs() && Date.now() - came < 300 && came - hurried < 700 && !h0.closest('.t-menu-btn'); if (stray) acts = false;
+      rushed = rush(); if (theirs() && rushed) hurried = Date.now(); if (stray) { skip = true; return; } const h = at(e), x = h && nodes[+h.dataset.n]; if (film && !(film.x.lets && h)) return;
       if (!h && tosses.some(q => q.go && Date.now() - q.at > 300)) { skip = true; for (const q of tosses.slice()) if (q.go) landed(q); return; }          // (a tap on nothing while dice roll: they lie there at once)
       const fd = e.target.closest('[data-fling]'); if (fd && !fd.closest('[data-fx]') && !t.still()) { hand = { id: e.pointerId, x: e.clientX, y: e.clientY, n: nodes[+fd.dataset.solid].n, keys: [] }; return; }
       if (quick(x) === true) { skip = true; e.preventDefault(); run(x, e); return; }
@@ -968,7 +976,7 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
     R.addEventListener('pointerup', drop); R.addEventListener('pointercancel', drop); R.addEventListener('lostpointercapture', e => { if (hand && hand.held && e.pointerId === hand.id) letGo(e, false); });
     R.addEventListener('click', e => {
       if (skip) { skip = false; return; }
-      const h = at(e); if (film && !film.settling && tapDoes('film', film.name) === 'faster' && !h) return;          // (the touch made it faster)
+      const h = at(e); if (film && !film.settling && !film.hurried && !(film.x.lets && h) && tapDoes('film', film.name) === 'faster' && !t.still()) { film.hurried = true; return; }          // (the touch made it faster; another one goes on)
       if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); onward(); return; } if (!h && walk && !sheet && !note) { onward(); return; } if (!h) { if (sheet || note || (rushed && HASTE.alone)) return; if (S.nothing) S.nothing(t, e); else t.urge(); return; }          // (beside a first-time tip nothing goes on: it is read first)
       const x = nodes[+h.dataset.n]; if (!x || (x.n.self && e.target !== h)) return;
       run(x, e);

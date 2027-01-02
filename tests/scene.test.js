@@ -306,7 +306,7 @@ test('table layouts: a film above the table, a pop-up that points at a part, a t
     assert.match($('.turncard').textContent, /goes first/); tap(p, $('.turncard')); await later(30); assert.ok(!$('.turncard'));
     const s = g(), a = s.tiles.findIndex(x => !x.gem), b = s.tiles.findIndex((x, i) => i > a && x.value === s.tiles[a].value && !x.gem), who = s.turn; assert.ok(b > a);
     tap(p, cell(a)); assert.ok(cell(a).querySelector('.t-sides.peek.t-up'), 'it turns over'); tap(p, cell(b)); assert.ok($('.t-film .flyer'), 'the halves fly'); assert.ok($('.landing'), 'its place waits'); assert.equal(g().turn, who);
-    tap(p, cell(b)); assert.ok(!$('.t-film'), 'a touch takes it to its end'); assert.ok($('.t-shade.tipback > .t-lit.setbtn') && $('.t-arrow'), 'the reminder points at the map');
+    tap(p, cell(b)); assert.ok($('.t-film'), 'a touch makes it go faster'); tap(p, cell(b)); assert.ok(!$('.t-film'), 'another one takes it to its end'); assert.ok($('.t-shade.tipback > .t-lit.setbtn') && $('.t-arrow'), 'the reminder points at the map');
     tap(p, button(p, /^Got it/)); await later(60); assert.notEqual(g().turn, who, 'the turn ends by itself'); assert.ok(!$('.turncard'), 'nothing private is left, so no card'); assert.ok(!$('.landing'));
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
@@ -401,22 +401,30 @@ test('table layouts: a touch may make another player\u2019s turn go faster inste
     const S = q.w.GAME.table, was = S.screen, kinds = new Set(); let T = null, went = 0; S.screen = t => { T = t; return was(t); };
     tap(q, button(q, /^Campaign/)); await later(60); tap(q, button(q, /Nibbles/)); await later(900); for (let k = 0; k < 40 && !T.frame.moves.length; k++) await later(100);
     const root = q.d.querySelector('.is-table'); let on = true; q.w.TL.scene; S.cue = () => (on ? [{ key: 'a', ms: 500, run: () => { went++; } }, { key: 'b', ms: 400, least: 300, run: () => { went += 10; } }, { key: 'read', ms: 800, waits: true, run: () => { went += 100; } }] : null);
-    assert.equal(S.rush, undefined); T.redraw(); const t0 = Date.now(); root.dispatchEvent(new q.w.MouseEvent('pointerdown', { bubbles: true, cancelable: true })); await later(40); assert.equal(went, 1, 'skipped, but not what must last a moment nor what is to be read'); await later(180); assert.equal(went, 1); while (Date.now() - t0 < 370) await later(10); assert.equal(went, 11); assert.deepEqual(q.errors, []);
+    assert.equal(S.rush, undefined); const down = el => el.dispatchEvent(new q.w.MouseEvent('pointerdown', { bubbles: true, cancelable: true })), at = async (t0, ms) => { while (Date.now() - t0 < ms) await later(5); };
+    // in one's own turn, as the engine has it: on nothing it goes faster, on something that acts it is there at once
+    T.redraw(); let t0 = Date.now(); down(root); await at(t0, 60); assert.equal(went, 0, 'nothing is left out'); await at(t0, 290); assert.equal(went, 1, 'twice as fast, but not what must last a moment'); await at(t0, 370); assert.equal(went, 11);
+    went = 0; on = false; T.redraw(); await later(30); on = true; T.redraw(); t0 = Date.now(); down(q.d.querySelector('.t-menu-btn')); await at(t0, 50); assert.equal(went, 1, 'skipped, but not what must last a moment nor what is to be read'); await at(t0, 370); assert.equal(went, 11); assert.deepEqual(q.errors, []);
   } finally { q.close(); }
   // the computer player's own clock
   const D = require('../engine/bots.js').Driver, run = async (ms, least, fast, touch) => { const d = new D(), t0 = Date.now(); let at = 0; d.schedule(() => { at = Date.now() - t0; }, 'easy', ms, least, fast); if (touch) { await later(40); touch(d); } while (!at) await later(5); return at; }, near = (x, y) => assert.ok(x >= y - 6 && x < y + 45, x + ' for ' + y);
   near(await run(200, 0, 1), 200); near(await run(200, 0, 2), 100); near(await run(200, 150, 2), 150); near(await run(240, 0, 1, d => d.faster(2)), 140); near(await run(240, 200, 1, d => d.faster(2)), 200); near(await run(240, 0, 1, d => d.now()), 41); near(await run(240, 120, 1, d => d.now()), 120); near(await run(100, 300, 1, d => d.faster(2)), 100);
 });
-test('table layouts: every game skips what moves (rush), but for the ones that say why not; a touch on nothing brings on a computer player that is thinking, one move at a time', { skip }, async () => {
-  for (const id of GAMES) { const r = (world(id).G.table || {}).rush; assert.notEqual(r, false, id); if (r && r.when) assert.ok(['dig-dig-boom', 'thrift-shop'].includes(id), id + ': say in the guide why a touch waits there'); }
+test('table layouts: a touch makes a rival\u2019s turn go faster in every game and leaves nothing out of it, and one still meant for the rival is no move of yours', { skip }, async () => {
+  for (const id of GAMES) {
+    const r = (world(id).G.table || {}).rush; assert.notEqual(r, false, id); if (r && r.when) assert.ok(['dig-dig-boom', 'thrift-shop'].includes(id), id + ': say in the guide why a touch waits there');
+    const th = r && r.theirs; assert.ok(!th || th === 'faster', id + ': a rival\u2019s turn is never skipped (spec/taps.md)');
+  }
   const p = await page('blockzilla', {}), down = el => el.dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
   try {
     const S = p.w.GAME.table, was = S.screen; let T = null; S.screen = t => { T = t; return was(t); };
     tap(p, button(p, /^Campaign/)); await later(60); tap(p, button(p, /Nibbles/)); await later(900); assert.ok(T && T.view, 'a game is on');
-    const turn = () => T.frame.moves.length > 0, root = p.d.querySelector('.is-table'); for (let k = 0; k < 40 && !turn(); k++) await later(100);
-    const pieces = () => Object.keys(T.view.on || {}).length; assert.ok(turn(), 'yours'); while (turn()) T.play(T.frame.moves[0]);
-    for (let k = 0; k < 6 && !turn() && !T.ending; k++) { const had = pieces(); down(root); tap(p, root); assert.ok(pieces() <= had + 1, 'one move for a touch'); await later(5); } assert.ok(turn() || T.ending, 'the computer has moved without its wait');
-    assert.deepEqual(p.errors, []);
+    const turn = () => T.frame.moves.length > 0, root = p.d.querySelector('.is-table'), pieces = () => Object.keys(T.view.on || {}).length; for (let k = 0; k < 40 && !turn(); k++) await later(100); assert.ok(turn(), 'yours');
+    while (turn()) T.play(T.frame.moves[0]); const had = pieces(), t0 = Date.now(); down(root); tap(p, root); assert.equal(pieces(), had, 'the rival does not jump to its end'); assert.equal(T.fast, true);
+    while (!turn() && !T.ending && Date.now() - t0 < 4000) await later(4); assert.ok(pieces() > had); assert.equal(T.fast, false);
+    // (the turn has just come over: a touch on a place is still the one that hurried the rival)
+    const cell = p.d.querySelector('.is-table [data-n][data-key^="c"], .is-table [data-target], .is-table [data-n].cell') || [...p.d.querySelectorAll('.is-table [data-n]')].find(e => !e.matches('.t-menu-btn')), n = pieces(); down(cell); tap(p, cell); assert.equal(pieces(), n, 'no move'); assert.ok(Date.now() - t0 < 1200);
+    await later(330); down(cell); tap(p, cell); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
 test('table layouts: a card that turns over on its way in (enter.back) has two sides of the same size, half a turn apart, and neither shows through', { skip }, async () => {

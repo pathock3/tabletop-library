@@ -147,7 +147,8 @@ const DigDigBoomTable = (() => {
     finalhow: x => { x.S.finalHow = !howOpen(x); }, finalok: x => { x.S.finalSeen = digOf(x.st); x.S.finalHow = undefined; dig(x, { t: 'finalok' }); },
     undo: (x, d, t) => { if (x.play) undoPlay(t); else step(x, 'undo', { seat: x.i }); x.S.menu = false; x.S.zoom = null; },
     // the tally, the pack, the cards to keep, the Starter Kit
-    info: (x, d) => { x.S.info = x.S.info === d.k ? null : d.k; }, skip: x => { const q = x.S.tally; if (q) q.stage = q.stage >= 4 ? 6 : 4; },
+    info: (x, d) => { x.S.info = x.S.info === d.k ? null : d.k; }, skip: x => { const q = x.S.tally; if (q && !q.fast) q.fast = true; else if (q) q.stage = q.stage >= 4 ? 6 : 4; },          // (the sums go faster first; another tap skips them)
+   
     openpack: x => { const q = at(x, 'pack'); if (x.S.opening) return; x.S.opening = true; const from = q && prepNow(x).banked ? { x: q.x + q.w / 2, y: q.y + q.h / 2 } : null; prep(x, { t: 'open' }); x.t.v.s[x.i].opening = false; x.t.v.s[x.i].packFrom = from; },
     pick: (x, d) => prep(x, { t: 'pick', uid: d.uid }), kit: (x, d) => prep(x, { t: 'kit', uid: d.uid }), reveal: x => { x.S.from = null; prep(x, { t: 'reveal' }); },
     keep: x => { const from = {}; for (const c of x.run.prep.offer) from[c.uid] = at(x, 'offer' + c.uid); x.S.from = from; prep(x, { t: 'keep' }); },          // (where each card is, so the others fly away from there)
@@ -692,7 +693,7 @@ const DigDigBoomTable = (() => {
   const waiting = x => { const { S } = x; return !!(S.menu || S.help || S.ffNote || busted(x).length || S.tip || peekOpen(x) || finalUnread(x)); };
   function cueFor(x) {
     const { S, t } = x, a = S.anim, busy = S.menu || S.help || S.say || S.lbHelp || (S.tip && x.panel === 'board') || t.v.menu;
-    if (x.panel === 'prep' && tallying(x)) { const n = tallyOf(x), after = { 0: [1, 1100], 1: [2, 900], 2: [4, 900], 4: [5, 1900], 5: [6, 1300] }[n]; return { key: x.key('tally' + x.run.round + '-' + n), waits: true, ms: after[1], run: () => { const q = x.t.v.s[x.i].tally; if (q && q.stage === n) q.stage = after[0]; } }; }
+    if (x.panel === 'prep' && tallying(x)) { const n = tallyOf(x), after = { 0: [1, 1100], 1: [2, 900], 2: [4, 900], 4: [5, 1900], 5: [6, 1300] }[n]; const quick = x.t.v.s[x.i].tally.fast; return { key: x.key('tally' + x.run.round + '-' + n + (quick ? 'f' : '')), waits: true, ms: after[1] * (quick ? .4 : 1), run: () => { const q = x.t.v.s[x.i].tally; if (q && q.stage === n) q.stage = after[0]; } }; }
     if (!a || busy || (x.panel !== 'board' && x.panel !== 'done')) return null;
     const an = animOf(x, a), last = an.events[an.k - 1]; if (an.k >= an.events.length) return null;
     const beat = a.fast ? 120 : 480, ms = an.k === 0 ? (a.first ? beat * 2 : beat) : last && last.k !== 'move' ? beat * 2.6 : beat;          // (a bank or a BOOM! stays for a moment)

@@ -377,7 +377,7 @@
           if (table.pauseBefore && table.pauseBefore(mv, i)) { held = { seat: i, mv, state }; render(); return; }          // the screen holds this move until a tap
           const r = TL.apply(G, state, i, mv);
           if (r.ok) commit(r, mv, i);
-        }, players()[i].level, G.botWait ? G.botWait(state, i, players()[i].level) : undefined, G.botLeast ? G.botLeast(state, i, players()[i].level, haste) : 0, haste);
+        }, players()[i].level, G.botWait ? G.botWait(state, i, players()[i].level) : undefined, G.botLeast ? G.botLeast(state, i, players()[i].level, haste) : 300, haste);
         if (!G.realtime) break;                   // one computer at a time in a turn-based game
       }
     }

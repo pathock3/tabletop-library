@@ -1,5 +1,6 @@
 # Changelog
 
+- **Every game: a tap speeds up what moves, and skips only where nothing is missed (Patrick, Jan 1).** A rival's turn goes twice as fast and nothing of it is left out; Torn Treasure used to jump to its end. On your own turn a tap on nothing makes things go faster, and a tap that goes on with the game puts all in place at once. The rule, and the games that differ: `spec/taps.md`.
 - **One menu button everywhere (Patrick, Jan 1).** Three bars with the word Menu under them, in the same shape, size and corner (top left) in every game and in the library, in each game's own colours.
 - **This Means WAR!: the end of a war outside the campaign works again.** Tonight's shorter menu took out a part that screen still needed. A new check reads every line of every game for the same mistake; there was no other.
 - **An achievement is told on one device only (Patrick, Jan 1).** With Sync saves on, what you earned on another device counts on this one without an alert, and so does the notice about a box that lost its gold.

@@ -1050,8 +1050,9 @@ const PokemonRollTable = (() => {
       const g = t.view.g, b = g && g.phase === 'battle' ? g.battle : null; if (g && inHall(t, g)) { const s = coming(t); if (s) { t.v.seq = { key: s.key, shown: s.shown + 1 }; t.redraw(); } return; } if (seqAll(t)) { t.redraw(); return; } if (!b) return; const S = scene(t, g);
       if (S.wait && !t.v.returning && !t.v.slide) rollAll(t); else if (S.next && !t.tip) act(t, { t: 'next' });
     },
-    // a tap skips what still moves, so that nobody waits (Patrick, January 1, 2027). Kept: what a card did to another as it came, for that is told only there
-    rush: { moves: true, alone: true, keeps: k => /^(in|did|burst|land)-/.test(k) },
+    // a tap skips what still moves, so that nobody waits: "like when cards are being drawn when setting up a battle" (Patrick, January 1, 2027). But what a round does, the cards
+    // swept together and a catch go faster first, or you miss who hit whom; a second tap goes on. Kept: what a card did to another as it came, for that is told only there
+    rush: { mine: x => (x.kind === 'film' && /^(round|sweep|catch)$/.test(x.key) ? 'faster' : 'skip'), moves: true, alone: true, keeps: k => /^(in|did|burst|land)-/.test(k) },
     roll: { ms: 500, throws: t => ({ quick: true, keys: t.v.thrown ? t.v.thrown.map(i => 'die' + i) : undefined }), when: mv => mv.move === 'act' && (mv.args.a.t === 'rollseen' || mv.args.a.t === 'reroll') },
     landed(t, mv) { if (mv.move === 'act' && mv.args.a.t === 'rollseen') t.v.due = 'dice'; },
     after(t, mv, before) {

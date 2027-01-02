@@ -86,7 +86,7 @@ const MemorizePiTable = (() => {
       return null;
     },
     drawn(t) { if (!t.front && JSON.stringify(t.keep('progress', null)) !== JSON.stringify(t.view.s.progress)) t.save(NAME, t.view.s.progress); },
-    rush: { moves: true },          // (a tap brings the next row at once; the big parties are left whole)
+    rush: { mine: x => (x.kind === 'move' ? 'skip' : ''), moves: true },          // (a tap brings the next row at once, for a cleared row has nothing more to show; the big parties are left whole)
     motion: { ms: 380, enter: 'right' },          // (a row opens from its place on the grid; the next row slides in)
     tips: false, frontMove: false, end: false,
     settings: [],
