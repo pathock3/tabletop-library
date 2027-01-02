@@ -23,9 +23,19 @@ test('every game in the library has a shelf, at most three tags that exist, and 
 
 test('shelves: from top to bottom, empty ones left out; a tag; each order within its shelf', () => {
   assert.deepEqual(at(L), ['main: a b d', 'later: c']); assert.deepEqual(at(L, { sort: 'newest' }), ['main: b d a', 'later: c']); assert.deepEqual(at(L, { sort: 'fresh', played: new Set(['a']) }), ['main: b d a', 'later: c']);
-  assert.deepEqual(at(L, { tag: 'cards' }), ['main: a', 'later: c']); assert.deepEqual(at(L, { tag: 'none' }), []);
+  assert.deepEqual(at(L, { tags: ['cards'] }), ['main: a', 'later: c']); assert.deepEqual(at(L, { tags: ['none'] }), []);
   assert.deepEqual(S.tagsOf(L, L.games).map(t => t[0]), ['dice', 'cards'], 'a tag no game has is not shown'); assert.deepEqual(S.sortsOf(L).map(s => s[0]), ['az', 'newest', 'fresh']);
   const his = Object.assign({}, L, { order: ['d', 'b'] }); assert.deepEqual(at(his, { sort: 'order' }), ['main: d b a', 'later: c']); assert.equal(S.sortsOf(his)[0][0], 'order', 'his own order, once there is one, is what everybody starts with');
+});
+
+test('several filters: every tag that is on, and one of the boxes that are on; which ones would leave nothing', () => {
+  const tier = id => ({ a: 'gold', c: 'platinum' })[id] || '', c = o => Object.assign({ tags: [], boxes: [], tier }, o);
+  assert.deepEqual(at(L, c({ tags: ['dice', 'cards'] })), ['later: c'], 'both kinds'); assert.deepEqual(at(L, c({ tags: ['cards'], boxes: ['gold'] })), ['main: a'], 'gold with cards');
+  assert.deepEqual(at(L, c({ boxes: ['gold', 'platinum'] })), ['main: a', 'later: c'], 'a game has one box, so either'); assert.deepEqual(at(L, c({ boxes: ['regular'] })), ['main: b d']); assert.deepEqual(at(L, c({ tags: ['dice'], boxes: ['gold'] })), []);
+  assert.deepEqual(S.empty(L, L.games, c({})), []); assert.deepEqual(S.empty(L, L.games, c({ tags: ['dice'] })), ['boxes:gold']); assert.deepEqual(S.empty(L, L.games, c({ tags: ['cards'], boxes: ['gold'] })), ['tags:dice', 'boxes:regular']);
+  assert.deepEqual(S.toggle(c({ tags: ['dice'] }), 'tags', 'cards'), { tags: ['dice', 'cards'] }); assert.deepEqual(S.toggle(c({ boxes: ['gold'] }), 'boxes', 'gold'), { boxes: [] });
+  const words = o => S.on(L, c(o)).replace(/<[^>]+>/g, '|').split('|').filter(Boolean).join(' '); assert.equal(words({}), ''); assert.equal(words({ tags: ['dice'] }), 'Dice'); assert.equal(words({ tags: ['dice'], boxes: ['gold', 'platinum'] }), 'Dice Gold box or Platinum box Clear all');
+  assert.match(S.nobody(L, c({ boxes: ['gold'] })), /No gold boxes yet/); assert.match(S.nobody(L, c({ boxes: ['regular'] })), /No regular boxes left/); assert.match(S.nobody(L, c({ tags: ['dice'], boxes: ['gold'] })), /No games match/);
 });
 
 let JSDOM = null;
@@ -38,9 +48,13 @@ test('on the page: one button for the order and the kinds of games; the sort is 
     const $ = q => d.querySelector(q), heads = () => [...d.querySelectorAll('.shelves')].map(s => [(s.querySelector('.name') || { textContent: '' }).textContent.trim(), s.querySelectorAll('a.box').length]), first = () => $('a.box').dataset.id;
     const pick = q => { if (!$('.tls')) $('.tls-btn').click(); $(`.tls-pick[data-${q}]`).click(); }, n = s => LIB.games.filter(g => g.shelf === s).length;
     const all = heads(); assert.deepEqual(all, [['', n('main')], ['Works in Progress', n('progress')]]); assert.equal($('.tls-off'), null);
-    pick('tag="memory"'); const some = LIB.games.filter(g => g.tags.includes('memory')).map(g => g.id).sort(); assert.deepEqual([...d.querySelectorAll('a.box')].map(b => b.dataset.id).sort(), some, 'the shelves follow at once'); assert.equal($('.tls .go').textContent, `Show ${some.length} games`); assert.equal(w.sessionStorage.getItem('tl-shelf-tag'), 'memory');
+    pick('tags="memory"'); const some = LIB.games.filter(g => g.tags.includes('memory')).map(g => g.id).sort(); assert.deepEqual([...d.querySelectorAll('a.box')].map(b => b.dataset.id).sort(), some, 'the shelves follow at once'); assert.equal($('.tls .go').textContent, `Show ${some.length} games`); assert.deepEqual(JSON.parse(w.sessionStorage.getItem('tl-shelf-filter')), { tags: ['memory'], boxes: [] });
     $('.tls .go').click(); assert.equal($('.tls'), null); assert.equal(d.activeElement, $('.tls-btn')); assert.match($('.tls-off').textContent, /^Memory/, 'it says which kind is on'); $('.tls-off').click(); assert.deepEqual(heads(), all, 'one tap: every game'); assert.equal($('.tls-off'), null);
-    pick('tag="dice"'); pick('tag="dice"'); assert.deepEqual(heads(), all, 'the same kind again: every game');
+    pick('tags="dice"'); pick('tags="dice"'); assert.deepEqual(heads(), all, 'the same kind again: every game');
+    const ids = () => [...d.querySelectorAll('a.box')].map(b => b.dataset.id).sort(), both = (...t) => LIB.games.filter(g => t.every(x => g.tags.includes(x))).map(g => g.id).sort(); pick('tags="dice"'); pick('tags="campaign"'); assert.deepEqual(ids(), both('dice', 'campaign'));
+    pick('boxes="gold"'); assert.deepEqual(ids(), []); assert.match($('.tls-none').textContent, /No games match/); assert.equal(d.querySelectorAll('.name').length, 0, 'no heading over nothing'); assert.equal($('.tls .go').textContent, 'No games match'); $('.tls .go').click(); $('.tls-none .tls-off').click(); assert.deepEqual(heads(), all);
+    const A = w.TL.achievements; for (const g of A.list('pokemon-roll')) if (g.tier === 'gold') A.earn('pokemon-roll', g.id); pick('boxes="gold"'); assert.deepEqual(ids(), ['pokemon-roll'], 'the box this profile has'); pick('boxes="platinum"'); assert.deepEqual(ids(), ['pokemon-roll'], 'gold or platinum'); pick('boxes="regular"'); assert.deepEqual(heads(), all);
+    $('.tls .clear').click(); assert.equal($('.tls .clear').hidden, true); assert.equal($('.tls-on'), null);
     pick('sort="az"'); w.localStorage.setItem('tl2-' + first() + '-game', 'x'); const played = first(); pick('sort="fresh"'); assert.notEqual(first(), played); assert.equal(w.localStorage.getItem('tl2-library-sort'), 'fresh'); $('.tlm-back').click(); assert.equal($('.tls'), null, 'a tap beside it closes it');
     const P = w.TL.profiles; P.use(P.add('Emily').id); w.dispatchEvent(new w.Event('tl-profile')); assert.equal(w.TLShelf.find.now().sort, w.TL.shelves.sortsOf(LIB)[0][0], 'somebody else has their own');
     const wip = LIB.games.filter(g => g.shelf === 'progress').map(g => g.id); assert.ok(wip.length); for (const id of wip) assert.ok(!w.TLShelf.counted.includes(id), id + ': the two goals ask for finished games');
