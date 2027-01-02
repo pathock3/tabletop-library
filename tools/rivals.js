@@ -21,7 +21,7 @@ function list(ids = fs.readdirSync(path.join(__dirname, '..', 'games')).filter(d
   return ids.filter(id => fs.readdirSync(path.join(__dirname, '..', 'games', id)).some(f => /\.js$/.test(f) && /TL\.rivals\.make\(/.test(fs.readFileSync(path.join(__dirname, '..', 'games', id, f), 'utf8')))).map(id => {
     const { TL, G } = world(id), R = G.rivals, free = !G.campaign || G.campaign.linear === false;
     return { id, rivals: !R || !G.campaign ? [] : R.list.map((L, i) => { const who = R.who(L.level, { camp: i }), pic = who.face || drawing(TL, G, L, Object.assign({ mood: '', seat: 1 }, who)); return { id: L.id, name: Cap(who.name), what: who.what || '', tag: who.label, face: /^</.test(pic) ? '' : pic, colour: who.colour || '', svg: /^</.test(pic) ? pic : '',
-      bars: R.skills(L.level, { camp: i }).map(k => [k.name, Math.round(k.value * 100)]), after: free || !i ? '' : R.list[i - 1].id, best: R.best.own ? { as: R.best.as, name: R.best.name, say: R.best.pattern } : undefined }; }) };
+      bars: R.skills(L.level, { camp: i }).map(k => [k.name, Math.round(k.value * 100)]), after: free || !i ? '' : R.list[i - 1].id, best: R.best.own ? Object.assign({ as: R.best.as, name: R.best.name, say: R.best.pattern }, R.best.until ? { until: { as: R.best.until.as, name: R.best.until.name, say: R.best.until.pattern } } : {}) : undefined }; }) };
   }).filter(g => g.rivals.length);
 }
 module.exports = { list };

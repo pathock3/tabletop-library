@@ -2,6 +2,7 @@
 
 - **Every game: the menu is short, with Restart (Patrick, Jan 1).** Restart deals the same game again: the same level, opponent and choices. How to play, the version and playing against each other are no longer in it: they are on the main menu. Play together and Let someone watch stay.
 - **Every game: a custom game asks first who you play (Patrick, Jan 1).** The computer or people. With people: pass and play, or online. Then only the questions that fit.
+- **One More…: your best try (Patrick, Jan 1).** Until you have beaten a rival, the game keeps the most gems you got against them, like 18 of 20. Your first win replaces it with your best win. The rival's face is on the end screen too, and what they say there no longer runs on into the next game.
 - **Every game with rivals: they speak from their own face (Patrick, Jan 1).** The bubble comes out of the face already at the table, without a second little picture and name, on the side where it is least in the way.
 - **One More…: a new table (Patrick, Jan 1).** The deck is much bigger, with the cards and bombs left in it in big numbers on its edge. The discard pile is right above it and says how many gems and bombs it holds. The whole left side is for the gems you dug.
 - **One More…: best win (Patrick, Jan 1).** Your record against each rival is now how few gems they had when you won, like 20 to 3. It starts afresh. Booms are called bombs, and there is no Undo.

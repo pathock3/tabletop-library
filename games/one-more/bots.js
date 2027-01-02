@@ -89,7 +89,9 @@ const OneMoreBots = (() => {
   const Rivals = TL.rivals.make({ dials: D.dials, styles: D.styles, campaign: D.campaign, old: D.oldLevels, beginner: D.beginner,
     points: (v, seat) => v.scores[seat], goal: D.rules.race.target, big: D.talk,
     // "the actual high score is how few points the opponent had when you won the game" (Patrick, January 1, 2027)
-    best: { as: 'least', lower: true, wins: true, name: 'best win', say: GOAL + ' to #', of: (v, seat) => (v.race ? Math.max(...v.scores.filter((_, i) => i !== seat)) : null) },
+    best: { as: 'least', lower: true, wins: true, name: 'best win', say: GOAL + ' to #', of: (v, seat) => (v.race ? Math.max(...v.scores.filter((_, i) => i !== seat)) : null),
+      // "Like I just lost 20 to 18, so it can say the best I've done is me getting 18" (Patrick, the same day): until the first win
+      until: { as: 'most', name: 'best try', say: '# of ' + GOAL, of: (v, seat) => (v.race ? v.scores[seat] : null), last: (r, seat) => ((r.scores || []).length === 2 ? r.scores[seat] : null) } },
     moment: (a, b, seat) => (b.phase === 'boomed' && a.phase !== 'boomed' && b.lastBoom && b.lastBoom.seat === seat && b.lastBoom.lost >= D.talk ? 'lose' : undefined),
     // the bars: how many of its turns it plays right, and whether its other turns are too careful or too bold
     skills: [{ name: 'Judgment', of: d => d.right }, { name: 'Nerve', of: d => .5 + (1 - d.right) * ((d.bold === undefined ? .5 : d.bold) - .5) }] });
