@@ -161,7 +161,7 @@ const OneMoreTheme = String.raw`
 @keyframes fall { to { transform: translateY(110vh) rotate(var(--rot)); } }
 @media (max-width: 480px) { .score small { font-size: .24em; margin-left: 1px; } }
 /* the parts of the table that the old page wrote by hand */
-.scrim { z-index: 20; } .t-shade.scrim { background: rgba(4,3,18,.74); z-index: 40; } .t-sheet.panel { display: block; max-height: 100%; }
+.scrim { z-index: 20; } .t-shade.scrim { background: rgba(4,3,18,.74); z-index: 40; } .t-sheet.panel { display: block; max-height: 100%; } .t-menu-sheet { background: linear-gradient(170deg, #221a60, #0c0926); border-color: var(--line); } .t-menu > .bigbtn { margin: 0; }
 .back .arrow { display: inline; } .logo > .t-text { display: inline; } .fan .hc { z-index: 0; } .para, .hcard .line { font-size: 15px; line-height: 1.45; } .para { margin: 1em 0; } .panel .t-page ul { margin: 1em 0; }
 .why, .next { font-size: 15px; line-height: 1.45; } .cards > .t-card { width: var(--cw); height: var(--ch); }
 .t-face .t-art, .facecard .t-art { display: contents; }

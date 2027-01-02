@@ -227,11 +227,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 
 
 .enddone .foot { gap: 14px; }
-.gmenu-back { position: absolute; inset: 0; z-index: 18; background: rgba(0,0,0,.45); }
-.gmenu { position: absolute; z-index: 19; left: max(10px, env(safe-area-inset-left)); width: 240px; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 16px; background: linear-gradient(180deg, #3d2c1f, #2a1e15); border: 2px solid #6a4e34; box-shadow: 0 14px 30px rgba(0,0,0,.55); }
-.gmenu .t-button { background: rgba(255,255,255,.07); font-weight: 800; }
-.gmenu .t-button:disabled { opacity: .35; }
-.gmenu .t-button:active { background: rgba(255,255,255,.16); }
+.t-menu-sheet { background: linear-gradient(180deg, #3d2c1f, #2a1e15); border-color: #6a4e34; } .t-menu > .t-button:not(.btn) { background: rgba(255,255,255,.08); font-weight: 800; color: #fff3d6; } .t-menu > .t-button.armed { background: #e0481c; }
 @keyframes slam { 0% { transform: translateY(-46px) scale(1.25) rotate(-3deg); opacity: 0; } 50% { transform: translateY(5px) scale(.97) rotate(1deg); opacity: 1; } 68% { transform: translateX(-5px); } 82% { transform: translateX(4px); } 100% { transform: none; } }
 @keyframes burst { 0% { transform: translate(0, 0) scale(.2) rotate(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(200deg); opacity: 0; } }
 @keyframes bump { 40% { transform: scale(1.3); } }
@@ -332,7 +328,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .play.scaled { --top: calc(max(env(safe-area-inset-top, 0px) / var(--k, 1), 4px) + 6px); }
 .play { padding-top: 0; }
 .home { padding-top: var(--top); }
-.gmenu { top: calc(var(--top) + var(--menu) + 10px); }
 .panel { padding-top: var(--top); }
 .panel.setup { padding-top: var(--top); }
 .logo { line-height: 1.02; }
@@ -842,17 +837,12 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .duel .duelroll .d10 { width: 150px; height: 150px; }
 .duel .duelroll .rolltxt { font-size: 22px; font-weight: 800; color: #fff3d6; text-align: center; max-width: 320px; }
 .duel .duelroll .rolltxt :is(b, .b) { color: #ffd45e; font-size: 30px; }
-.duelmenuback { position: absolute; inset: 0; z-index: 90; background: rgba(0,0,0,.55); }
-.duelmenu { position: absolute; z-index: 91; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 300px; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: linear-gradient(180deg, #3d2c1f, #2a1e15); border: 2px solid #6a4e34; box-shadow: 0 14px 30px rgba(0,0,0,.55); }
-.duelmenu .t-button { background: rgba(255,255,255,.08); font-weight: 800; color: #fff3d6; }
-.duelmenu .t-button.armed { background: #e0481c; }
 .duel .play .pbar.slim { top: auto; bottom: 14px; left: 14px; }
 .duel .duelband.slim .pbar, .duel .duelband.full .pbar { padding: 6px 10px; }
 .duel .duelband .pbar.mid { justify-content: center; }
 .duel .duelname { position: absolute; left: 12px; top: 6px; z-index: 6; display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; color: #fff3d6; opacity: .72; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 .duel .duelname .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); }
 .duel .digging .duelname { top: 1px; padding: 1px 9px 1px 6px; border-radius: 9px; background: #1d1712; opacity: 1; font-size: 13px; }          /* (over the edge of the Drill: whole, on a label of its own) */
-.duelmenu .sm { text-align: center; color: #d9c7a5; font-size: 14px; font-weight: 600; }
 .cmode { font-size: 17px; font-weight: 800; opacity: .75; }
 .namepick { display: flex; flex-direction: column; padding: 0; height: 100%; }
 .namepick .nhalf { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; position: relative; background: radial-gradient(130% 75% at 50% -10%, #74401e 0%, #3a2211 36%, #1b120c 80%); }
@@ -992,7 +982,7 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 
 @media (min-width: 700px) { .modelist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; width: min(1080px, 100%); max-width: none; margin: 6vh auto 24px; } .modebtn { flex-direction: column; gap: 10px; } .modebtn :is(b, .b) { font-size: clamp(26px, 3.4vw, 34px); }  }
 
-.gmenu { width: min(460px, 94%); }  .duelmenu { width: min(460px, 90%); }
+
 /* an iPhone held upright (Claude's overnight review, December 31, 2026): the Drill's tracks run the full width with the Monsters' damage in one row under them, and nothing runs off the edge */
 @media (max-width: 520px) {
   .play.digging .drill { flex-direction: column; gap: 6px; padding: 9px 10px 9px; }

@@ -90,7 +90,7 @@ const OmgBabiesTable = (() => {
     const who = i => (i === t.me && !several(t) ? 'You' : s.players[i].name), win = s.winners, order = s.players.map((p, i) => i).sort((a, b) => s.players[b].peak - s.players[a].peak);
     return [t.col([t.title(`🏆 ${win.map(who).join(' and ')} ${win.length > 1 ? 'tie' : who(win[0]) === 'You' ? 'win' : 'wins'}!`, 'won'), t.text('The most Joy at any point wins.', 'why'),
       order.map(i => t.rank(who(i), `${many(s.players[i].babies.length, 'baby', 'babies')} · ${many(s.players[i].goals.length, 'goal', 'goals')}`, s.players[i].peak, { win: win.includes(i) }))], 'final'),
-      t.row([t.button('Play again', { look: 'go', go: start(t) }), t.button('Menu', { do: 'home' })], 'ends')];
+      t.row([t.button('Play again', { look: 'go', go: start(t) }), t.button('Main menu', { do: 'home' })], 'ends')];
   }
   function screen(t) {
     const s = t.view.g, p = s.players[t.me], over = s.phase === 'over', at = Math.min(s.round, s.cfg.rounds);
@@ -119,8 +119,8 @@ const OmgBabiesTable = (() => {
           t.who === 'here' && most > 2 ? t.part2('How many of them are people?', t.pick(c.people, Array.from({ length: most - 1 }, (_, i) => [i + 2, String(i + 2)]), people => change({ people }), { name: 'people' })) : null,
         ] },
         bots > 0 && !(t.who === 'online' && bots === 1) ? { ask: bots === 1 ? 'The computer parent' : `The ${bots} computer parents`, kids: t.levelPick(c.level, level => change({ level })) } : null,
+        { ask: 'How many rounds?', kids: t.pick(c.rounds, rounds.map(n => [n, String(n)]), rounds => change({ rounds })) },
       ],
-      more: { now: [c.rounds + ' rounds'], asks: [{ ask: 'How many rounds?', kids: t.pick(c.rounds, rounds.map(n => [n, String(n)]), rounds => change({ rounds })) }] },
       play: start(t), word: 'Start the day!', look: 'go',
     })], 'custom');
   }
@@ -163,7 +163,6 @@ const OmgBabiesTable = (() => {
       { pic: [baby(14), '→', pill('+1 💩'), pill('−1 ⚡')], title: 'Night', text: `For each baby at home. And every ${R.nightJoyPerPoops} Poop cost you 1 Joy, so clean up first.` },
     ], more });
   }
-  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the babies', { look: 'go', close: true })]);
 
   const seen = {};          // the recaps already shown at this screen (a recap is shown when it comes round to your turn)
   return {
@@ -171,7 +170,7 @@ const OmgBabiesTable = (() => {
     versus: { now: true, start: t => start(t, { people: 1 }) },          // (Play online: a friend takes a seat, in the game as it is set up)
     rivals: { look: 'own' },          // (the card about a computer parent looks like the game's other pop-ups)
     buttons: { main: ['go'], cards: { tile: 'something to do this morning, with what it costs and does' } },
-    css: typeof OmgBabiesTheme === 'string' ? OmgBabiesTheme : '', art: { baby }, pieces, zones, ui, moves, screen, front, sheets, menu,
+    css: typeof OmgBabiesTheme === 'string' ? OmgBabiesTheme : '', art: { baby }, pieces, zones, ui, moves, screen, front, sheets,
     vars: { daycare: false, page: 'home' }, camera: { places: { home: { x: 0, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) }, carry: [['look-settings', 'omgbabies-settings']],
     errors: { energy: 'Not enough Energy', cost: 'You cannot pay for that', deck: 'No more babies', '*': 'Not allowed' },
     roll: { ms: 0, when: m => ['toAfternoon', 'reroll'].includes(m.args.a.type), throws: (t, m) => ({ keys: m.args.a.type === 'reroll' ? m.args.a.dice.map(dieId) : undefined }) },

@@ -229,7 +229,7 @@ const MiniRollWritesTable = (() => {
   // against the computer: how far the campaign is, under the result of a game you won
   const progress = (t, s) => { if (!E.beatComputer(s)) return null; const L = t.levels(), n = L.filter(l => l.state === 'beaten').length; return n ? t.text(n === L.length ? 'You have beaten all five wizards!' : `You have beaten ${n} of the ${L.length} wizards.`, 'small beaten') : null; };
   // the buttons at the end: in the campaign, the next wizard, or this one again
-  const onward = (t, s, buttons) => (D.campaign[s.camp] ? t.onward(D.campaign, s.camp, { won: E.beatComputer(s), go: against, look: 'btn', gold: 'gold' }).buttons : buttons).concat(btn(t, 'Other games', { do: 'home' }));
+  const onward = (t, s, buttons) => (D.campaign[s.camp] ? t.onward(D.campaign, s.camp, { won: E.beatComputer(s), go: against, look: 'btn', gold: 'gold' }).buttons : buttons).concat(btn(t, 'Main menu', { do: 'home' }));
   function over(t, s) {
     if (s.kind === 'survivor') return journeyOver(t, s);
     const w = s.winner, match = s.phase === 'matchover', you = s.vs === 'cpu' ? (w === 0 ? 'You win' : name(s, w) + ' wins') : name(s, w) + ' wins', wins = s.wins;
@@ -252,11 +252,11 @@ const MiniRollWritesTable = (() => {
   // ---------------- the pop-ups ----------------
   const close = (t, text) => btn(t, text, { close: true }, 'gold');
   const sheets = {
-    helps: t => ({ title: 'How to play', kids: t.menu(Object.keys(G).map(k => btn(t, G[k].icon + ' ' + G[k].title, { open: 'help', arg: k })).concat(close(t, 'Close')), 'btn', true) }),
+    helps: t => ({ title: 'How to play', kids: [t.stack(Object.keys(G).map(k => btn(t, G[k].icon + ' ' + G[k].title, { open: 'help', arg: k }))), close(t, 'Close')] }),
     help: (t, k) => ({ kids: [howTo(t, k), close(t, 'Got it')] }),
     tip: (t, q) => ({ title: '💡 Tip', stay: true, kids: [t.text(q.text, 'p'), close(t, 'OK')] }),
   };
-  const menu = t => t.menu([btn(t, 'Settings', { do: 'settings' }), 'engine', btn(t, '🎲 Other games', { do: 'home' }), close(t, 'Keep playing')], 'btn', true);
+  const menu = { look: 'btn', back: 'btn gold' };
 
   const rolls = { darts: ['throw'], tp: ['roll', 'reroll'], lie: ['roll'], ship: ['radar'], survivor: ['roll'] }, CLEAR = () => ({ hold: null, beat: null, pick: null, nums: [], keep: [] });
   const tell = (t, h) => t.sound(h.tone === 'good' ? 'good' : h.tone === 'bad' ? 'miss' : 'pencil');

@@ -130,7 +130,6 @@ ${ways ? '- **The arrow**: each symbol has one. Finish one row or column before 
   // (the card about the other wizard: the time stands still while you read it)
   const rival = (t, seat) => Object.assign({}, TL.scene.rivals.card(t, seat, { rivals: about }), { stops: true }), about = { art: (t, who) => t.art('wizard', HATS[who.index]), look: 'about' };
   const sheets = { rival, how: t => ({ stops: true, kids: [t.view && t.view.cfg ? how(t, t.view, E.arrows(t.view)) : how(t, null, t.variant('arrows')), t.button('Got it', { look: 'go', close: true })] }) };
-  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
 
   function cover() {
     const stars = Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 137) % 640}" cy="${(i * 71) % 210}" r="${1 + i % 3}" fill="#fff" opacity="${.4 + (i % 4) * .15}"/>`).join('');
@@ -141,7 +140,7 @@ ${ways ? '- **The arrow**: each symbol has one. Finish one row or column before 
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: people(Object.assign({}, c, { who: 'one' })), options: { secs: c.secs, keep: c.keep } }; } }, who: { bot: true, here: 'Face to face', online: true, was: t => ((t.keep('choices', {}) || {}).who === 'two' ? 'here' : 'bot') },          // (Play online: a friend is the other wizard)
     buttons: { main: ['go'] },
-    css: typeof FlipWizardTheme === 'string' ? FlipWizardTheme : '', art: { symbol: P.symbol, pointer: P.pointer, cover, wizard }, screen, front, sheets, menu, rivals: about,
+    css: typeof FlipWizardTheme === 'string' ? FlipWizardTheme : '', art: { symbol: P.symbol, pointer: P.pointer, cover, wizard }, screen, front, sheets, rivals: about,
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
     vars: { page: 'home', hid: {}, clock: 0, round: 0, step: '', wait: 0 }, cover: () => false,
     // the minute: on every device; the one that drives the game ends it. How far it had run is kept, for a page that is opened again

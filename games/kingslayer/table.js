@@ -255,7 +255,7 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
       hs.map((h, i) => line(t, v, i, L.votes[i], L.kind === 'assassins' ? 'strikes' : 'flies', { you: i === t.me, word: word(t, s, v, L, i), style: { 'animation-delay': i * 90 + 'ms' } })),
       tally(t, hs, L.tally),
       t.col(L.events.concat(`**Your vault: ${L.before[t.me]} → ${hs[t.me].coins}**`).map(e => t.text(e)), 'events'),
-      over ? t.row([btn(t, 'Play again', { do: 'again' }, 'gold'), btn(t, 'Menu', { do: 'home' }), changed(t) ? btn(t, 'Rules Lab', { do: 'home', at: { screen: 'lab' } }, 'alt') : null], 'row foot') : t.row(btn(t, 'Continue', { mid: true, move: { move: 'read' } }, 'gold'), 'foot'),
+      over ? t.row([btn(t, 'Play again', { do: 'again' }, 'gold'), btn(t, 'Main menu', { do: 'home' }), changed(t) ? btn(t, 'Rules Lab', { do: 'home', at: { screen: 'lab' } }, 'alt') : null], 'row foot') : t.row(btn(t, 'Continue', { mid: true, move: { move: 'read' } }, 'gold'), 'foot'),
     ], { look: 't-full over', key: 'summary-' + L.round });
   }
   function lordCommander(t, s, v) {
@@ -277,10 +277,11 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
         t.row(D.ravens.map(r => t.button(r.text, Object.assign({ look: 'chip', shut: true }, act({ type: 'raven', seat: t.me, to, msg: r.id, coins: n })))), 'ravens'), close(t, 'Never mind', 'alt')] };
     },
     how: t => ({ kids: [how(t), close(t, 'Got it', 'gold')] }),
+    // (from the menu: what was changed in the Rules Lab, and which council cards are in it)
+    rules: t => ({ title: 'Rules in this game', kids: [t.text(changed(t) ? `${changed(t)} changed from the 2022 rulebook.` : 'The 2022 rulebook.', 'words'), t.text(`**Council cards:** ${rules(t).cards.map(id => D.cards[id].title).join(', ')}.`, 'words'), close(t, 'Got it', 'gold')] }),
     tip: (t, q) => ({ title: q.title, kids: [t.text(q.text, 'words'), close(t, 'Got it', 'gold'), q.more ? btn(t, 'Full rules', { open: 'how' }, 'alt') : null] }),
   };
-  const menu = t => t.menu([t.text(`Rules in this game: ${changed(t) ? changed(t) + ' changed from the 2022 rulebook' : 'the 2022 rulebook'}. Council cards: ${rules(t).cards.map(id => D.cards[id].title).join(', ')}.`, 'hint'),
-    'settings', 'engine', btn(t, 'Main menu', { do: 'home' }), close(t, 'Back to the table', 'alt')], 'btn');
+  const menu = { look: 'btn', back: 'btn gold', rows: [{ text: 'Rules in this game', open: 'rules' }] };
   // the first time something comes up
   function tip(t) {
     const s = t.view.g; if (s.phase !== 'negotiate' || summaryDue(t.view)) return null;

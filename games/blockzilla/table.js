@@ -97,8 +97,8 @@ const BlockzillaTable = (() => {
         { ask: 'How many players?', kids: [t.pick(c.n, [2, 3, 4].map(n => [n, n + ' players']), n => set({ n })), t.col(c.seats.slice(0, c.n).map(row), 'people')] },
         { ask: 'Which board?', kids: [t.pick(c.board, Object.entries(D.boards).map(([id, b]) => [id, b.name]), board => set({ board })), t.pick(c.size, D.sizes, size => set({ size }))],
           note: `${plain(cells)} each${c.size === 'mini' ? ' · good practice' : c.size === 'basic' ? ' · the recommended size' : ' · once Basic gets stale'}` },
+        { ask: 'How many games?', kids: t.pick(c.wins, D.wins.map(w => [w, wins(w)]), w => set({ wins: w })) },
       ],
-      more: { now: [wins(c.wins)], asks: [{ ask: 'How many games?', kids: t.pick(c.wins, D.wins.map(w => [w, wins(w)]), w => set({ wins: w })) }] },
       play: custom(t),
     })], 'custom');
   }
@@ -121,7 +121,6 @@ const BlockzillaTable = (() => {
 - **More than one game**: whoever goes first changes every game.` });
   };
   const sheets = { how: t => ({ kids: [how(t, t.view && t.view.cfg ? t.view : null), t.button('Got it', { look: 'go', close: true })] }) };
-  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
 
   // a city at night, with the four monsters in it
   function city(colours) {
@@ -134,7 +133,7 @@ const BlockzillaTable = (() => {
     versus: { now: true, start: custom }, who: { bot: true, here: true, online: true, was: t => (((t.keep('choices', {}) || {}).seats || []).slice(1, 4).some(x => x && x.kind === 'person') ? 'here' : 'bot') },
     vars: () => ({ page: 'home' }), camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },          // (Play online: a friend takes one of the other places)
     buttons: { main: ['go'] },
-    css: typeof BlockzillaTheme === 'string' ? BlockzillaTheme : '', art: { monster: (seat, c) => `<svg viewBox="-38 -38 76 76" x="-25" y="-25" width="50" height="50" aria-hidden="true">${BlockzillaPieces.monster(seat, c)}</svg>`, city }, screen, front, sheets, menu, rivals: { art: portrait, look: 'about', shade: 'dark' },
+    css: typeof BlockzillaTheme === 'string' ? BlockzillaTheme : '', art: { monster: (seat, c) => `<svg viewBox="-38 -38 76 76" x="-25" y="-25" width="50" height="50" aria-hidden="true">${BlockzillaPieces.monster(seat, c)}</svg>`, city }, screen, front, sheets, rivals: { art: portrait, look: 'about', shade: 'dark' },
     ui: (m, t) => (m.move === 'place' ? { tap: 'at-' + m.args.cell, confirm: t.keep('confirm', true) !== false } : null),
     cover: () => false,          // (nothing here is secret: people pass the screen as they like)
     won(t) { const v = t.view, W = v.phase === 'over' ? E.winners(v) : []; return !W.length ? null : { key: 'over', lost: !W.some(i => t.mine.includes(i)) || (!!D.campaign[v.camp] && W.length > 1), words: W.length > 1 ? D.campaign[v.camp] ? 'A tie. So close!' : 'A tie!' : D.campaign[v.camp] && W[0] === 0 ? `You beat ${D.campaign[v.camp].name}!` : says(t.names[W[0]], 'win!', 'wins!'), note: 'The biggest block in town' }; },

@@ -250,7 +250,7 @@ const ShadowAcademyTable = (() => {
     reserve: t => ({ title: 'Your reserve', kids: [t.text('Always for sale. A creature from here comes back when it is defeated.', 'say'), t.row(items(t.view, at('cheap', t.me)).slice().sort((a, b) => E.card(a).cost - E.card(b).cost).map(p => Object.assign(face(t, p, 'pickme', { price: true, dmg: true }), { key: 'reserve-' + p, target: undefined, run: u => { u.v.sel = null; const m = legal(u, x => x.move === 'buy' && x.args.card === p)[0]; if (m) { u.close(); u.play(m); } else u.toast(u.view.turn !== u.me ? 'Wait for your turn' : u.view.magic < E.card(p).cost ? `It takes ${E.card(p).cost} ✨` : 'Your bench is full'); } })), 'offer'), t.button('Close', { close: true })] }),
     shields: t => ({ title: 'Your shields', kids: [t.text('Only you can see these. The first to break is on the left.', 'say'), t.row(items(t.view, at('shields', t.me)).slice().reverse().map(p => { const c = E.card(p); return t.card({ pic: c.icon, name: c.name, hp: big(c) ? `${EL[c.element].icon} ♥ ${c.health}` : 'Spell' }, { look: 'held ' + c.kind, style: { '--e': tint(c) } }); }), 'offer'), t.button('Close', { close: true })] }),
   };
-  const menu = t => t.menu([t.button('What happened', { open: 'story' }), 'settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the duel', { look: 'go', close: true })]);
+  const menu = { rows: [{ text: 'What happened', open: 'story' }] };
 
   // ---------------- first-time tips ----------------
   function tip(t) {

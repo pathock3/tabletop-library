@@ -768,6 +768,9 @@ const PokemonRollTable = (() => {
   function openHall(t) { t.open('records'); t.film('hall', t.doors(DOORS)); }
   function leaveHall(t) { if (t.filming) return; if (!t.film('unhall', t.doors(Object.assign({ out: true, landed: t => t.close() }, DOORS)))) t.close(); }
   // the Pokédex comes up, its lid swings open, its screen lights up, and you go into it: what is on the little screen is the Pokédex itself
+  // the menu's own rows, and where its Main menu lands: on the map, as it lies
+  const inBattle = t => !!(t.view.g && t.view.g.battle), menu = { look: 'btn alt', back: 'btn', rows: t => [{ text: 'Pokédex', key: 'dex', run: t => openDex(t) }, inBattle(t) ? null : { text: 'Hall of Fame', key: 'hof', run: t => openHall(t) }],
+    home: t => ({ at: { deal: inBattle(t) || t.view.g.phase !== 'map' ? undefined : false }, also: t => { t.v.trip = (t.v.trip || 0) + 1; t.v.deal = undefined; } }) };
   function openDex(t) {
     t.open('dex');
     t.film('dex', { ms: 1400, high: true, make(at) {
@@ -813,7 +816,6 @@ const PokemonRollTable = (() => {
     told: (t, x) => Object.assign(sheet(panel([h2(x.h), cap(x.p, 20), close('OK', 'btn')], '', COLUMN(x.wide || 440))), { shade: 'high' }),
     explain: (t, x) => sheets.told(t, explain(x.id, x.p, x.i)),
     big: (t, c) => Object.assign(sheet(box('one', card({ id: c.id, sh: c.sh }, { cw: biggest(t, 90, 700), big: true, anim: 'loop', fresh: true, at: 'big' + c.id + (c.sh ? 's' : '') }))), { shade: 'high' }),          // (over Professor Oak's tip too)
-    menu: t => { const inside = !!(t.view.g && t.view.g.battle); const rows = t.menuRows(['engine'], 'btn alt'), first = q => (q.key === 'menu-undo' || q.key === 'menu-restart'); return sheet(panel([h2('Menu'), t.menu([].concat(rows.filter(first), btn('Settings', 'btn alt', { do: 'settings', shut: true }), btn('Pokédex', 'btn alt', { key: 'dex', run: openDex }), inside ? null : btn('Hall of Fame', 'btn alt', { key: 'hof', run: openHall }), rows.filter(q => !first(q)), btn('Main menu', 'btn', { do: 'home', at: { deal: inside || t.view.g.phase !== 'map' ? undefined : false }, also: t => { t.v.trip = (t.v.trip || 0) + 1; t.v.deal = undefined; } })).filter(Boolean)), close()], 'menubox', { maxWidth: '560px' }), { shrink: { key: ['pr:menu', rows.length, inside, t.W, viewH(t)].join(':'), of: '.menubox', least: .55 } }); },          // (every row fits, however low the screen)
     // your cards: the top one flies out of the pile and grows, the rest after it, and they lie side by side so that every picture shows; tap one to see it big, tap beside them and they fly back into the pile (Patrick, December 31, 2026)
     coll: t => { const g = t.view.g; return t.fromPile('coll', { pile: 'mypile-top', top: 'mine' + partner(g).uid, least: t.W < 560 ? 160 : 200, cards: mine(g).map(c => ({ key: 'mine' + c.uid, tap: t => t.open('zoom', { uid: c.uid }, true), draw: (cw, touch) => card(c, Object.assign({ cw }, looping, touch)) })) }); },
     // one of your cards, as big as the screen allows; the arrows, or a finger to the side, go to the next
@@ -1041,7 +1043,7 @@ const PokemonRollTable = (() => {
       pieces: { place: 'a place on the map', mypile: 'your pile of cards', htouch: 'a thing in the Hall of Fame', fone: 'a Pokémon to take into the photo', slotc: 'a trainer who may be there', slotb: 'a saved game, with its Pokémon and its badges', duob: 'the arrow over the two cards an attack hits, as wide as the cards', dxtog: 'the switch for the shiny card, among the facts beside it', barb: 'beside the menu button on the side bar, and exactly as big' } },
     css: typeof PokemonRollTheme === 'undefined' ? '' : PokemonRollTheme, art: A.art, vars, toast: 2400,
     carry: KEPT.map(k => ['look-' + k, store.prefix + k, 'pokemon-roll-' + k]),
-    _t: { stepsOf, prepare, SAYS }, front, sheets, frontMove: { on: 'kanto' }, goalsIn: 'the Hall of Fame',
+    _t: { stepsOf, prepare, SAYS }, front, sheets, menu, frontMove: { on: 'kanto' }, goalsIn: 'the Hall of Fame',
     screen(t) {
       const g = t.view.g; if (!g) return null; const sig = t.v.sig && !t.marked('sig') ? t.v.sig : null;
       return t.screen([box('app', g.phase === 'map' ? map(t, g) : g.phase === 'battle' ? fight(t, g) : g.phase === 'result' ? result(t, g) : g.phase === 'won' ? (inHall(t, g) ? champion(t, g) : result(t, g)) : null, { key: 'view' }), news(t, g), sig ? oakSays(who(sig.art), sig.name, '“' + sig.line + '”', { run: t => { t.v.sig = null; } }) : null]);

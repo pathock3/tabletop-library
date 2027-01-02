@@ -157,7 +157,6 @@ const ZombieTable = (() => {
     return { kids: [t.title('Discards'), ...E.COLOURS.map(c => t.col([t.text(`**${big(c)}**`), t.row(of(c).length ? of(c).map(p => card(t, p, 'mini', { piece: undefined, key: 'heap-' + p })) : [t.text('None yet')], 'heaprow')], 'heapcol')), t.button('Close', { look: 'go', close: true })] };
   }
   const sheets = { how: t => ({ kids: [how(t, t.view && t.view.seats ? t.view.seats : choices(t).n), t.button('Got it', { look: 'go', close: true })] }), heap };
-  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the game', { look: 'go', close: true })]);
 
   // ---------------- the drawings ----------------
   const zombie = (x, y, s, shirt, skin = '#8fc46a') => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#131a14" stroke-width="2.5" stroke-linejoin="round"><path d="M-15 0L-13 -30H13L15 0Z" fill="#3c4558"/><path d="M-17 -26L-15 -62H15L17 -26L9 -30L3 -24L-5 -30Z" fill="${shirt}"/><path d="M-13 -58L-40 -66L-42 -58L-14 -46ZM13 -58L44 -70L46 -61L15 -46Z" fill="${skin}"/><path d="M-15 -66Q-17 -96 1 -96Q18 -95 15 -66Q0 -58 -15 -66Z" fill="${skin}"/><circle cx="-6" cy="-80" r="5" fill="#fff"/><circle cx="7" cy="-81" r="6.500" fill="#fff"/><circle cx="-5" cy="-79" r="1.500"/><circle cx="8" cy="-80" r="1.800"/><path d="M-7 -69H8M-3 -72V-66M3 -72V-66" fill="none"/></g>`;
@@ -180,7 +179,7 @@ const ZombieTable = (() => {
   return {
     versus: { now: true, start: t => custom(t, true) }, who: { bot: true, here: true, online: true, was: t => ((t.keep('choices', {}) || {}).who === 'here' ? 'here' : 'bot') }, vars: { page: 'home' },
     buttons: { pieces: { deck: 'a deck of cards to draw from', heap: 'the pile of discards' } },
-    css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion, ghoul }, front, screen, moves, drag, sheets, menu, motion: { ms: 480 },
+    css: typeof ZombieTheme === 'string' ? ZombieTheme : '', art: { invasion, ghoul }, front, screen, moves, drag, sheets, motion: { ms: 480 },
     rivals: { art: (t, who) => t.art('ghoul', [who.name, who.mood]), moods: true },          // (a zombie's face, which shows how they feel)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
     won(t) { const v = t.view, w = v.places && v.places[0]; if (!v.places) return null; const over = v.phase === 'over', n = t.names[w]; return { key: `won-${v.match}`, lost: !t.mine.includes(w), small: !over, sound: !over && !t.mine.includes(w) ? 'cage' : undefined, words: over && D.campaign[v.camp] && you(n) ? `You beat ${TL.campaign.said(D.campaign[v.camp].name)}!` : you(n) ? 'You win!' : n + ' wins!', note: over ? (E.need(v) === 1 ? 'One match, and that was it' : `${E.need(v)} matches won`) : `Match ${v.match}` }; },

@@ -21,7 +21,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 
 - **Every button is the engine's, in one set of sizes** (January 2, 2027; `spec/buttons.md`). After a change: "Does it now clash with anything else?" Never long and thin, no shadow behind words.
 - **Every game with room for somebody else can be played against the computer, on one iPad and online**, from its first version (December 27, 2026).
-- **A set-up page is calm**: the computer or people first, one question to a box, all about the computer together, the rest under More options (January 1, 2027; `spec/setup-page.md`). Online, each picks a side.
+- **A set-up page is calm**: the computer or people first, one question to a box, all about the computer together, the rest under More options (January 1, 2027; `spec/setup-page.md`), but "never use more options if there’s only going to be one thing in it" (January 2). Online, each picks a side.
 - **Who plays is chosen at New game**; joining a game that is going is in its menu.
 - **Every win is celebrated**, big; a loss to the computer stays calm. Full-screen moments are solid (`spec/full-screens.md`).
 - **While one finger holds a card or die, a second one slides the table** (December 29, 2026).
@@ -47,19 +47,19 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - A pop-up that shows cards numbers them and says the result plainly ("+4 hearts").
 - A risky tap asks for a second tap, not a dialog.
 - What is hidden stays hidden: computers see only what a player in their seat would, and a shared device gets a hand-off screen.
-- Undo is always there, in the menu (its first row), never a button on the table (December 27, 2026).
+- Undo is in the menu, never a button on the table (December 27, 2026).
 
 ## Menus
 
 - **One way to start.** Never Start, Resume and Continue side by side: one or two buttons, and a list of levels where there are levels. The buttons of a menu match: same font, colour, shape and width (December 27, 2026).
-- **One menu in each game**, and short: Undo, Restart, playing with others, settings, the game's main menu. How to play, the version and a new game against somebody are on the main menu only. One button for it everywhere (`spec/menu.md`). Settings is one screen inside it, and on the main menu: the word, no gear. The rest of the table is about the game.
+- **One menu, the same in every game, drawn by the engine** (January 2, 2027: "we want that menu to be as consistent as possible between games, which is where the engine comes in"): the same rows, order and words, no emoji, and a picture only at Achievements. Always **Main menu**, never Other games, at a game's end too. Short: How to play and the version are on the main menu only. One button for it everywhere (`spec/menu.md`).
 - **The library and each game's main menu are very attractive**: art, a clear title, the game's theme, friendly buttons. Never a plain list.
-- Every game's main menu has a small, quiet way back to the library, always **‹ Library** (`t.library`), then How to play, Settings and Achievements as buttons of their own, in that order (in Pokémon Roll! Achievements is inside the Hall of Fame; never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"; Patrick, December 28, 2026: "The games should have consistent footers"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. The rows are written How to play, New game, Main menu. It shows only when the player came from the shelf.
+- Every game's main menu has a small, quiet way back to the library, always **‹ Library** (`t.library`), then How to play, Settings and Achievements as buttons of their own, in that order (in Pokémon Roll! Achievements is inside the Hall of Fame; never behind a ☰, no More), and the same last line at the bottom in every game (`t.credits()`: "A game by … · version"; Patrick, December 28, 2026: "The games should have consistent footers"). ‹ Library has one shape and one place, the engine's; a game only gives its colours. It shows only when the player came from the shelf.
 - **What has its own button on the table is not in the menu too** (Torn Treasure's Tiles). Nothing that starts a new game stands among the ways to join this one. A panel closes with a tap beside it, without an X (December 27, 2026).
 - Don't label the player with their own name or colour ("You are Blue"). Use colour and position. A colour always comes with a shape or number too, for people who don't see colour well.
 - The shelf shows games as proper boxes on wooden shelves. A box feels like the game itself, true to it, exciting, and like a toy you want to pick up (`docs/box-art.md`).
-- The bookcase is all wood, a dark walnut, against a deep red wall, with the library's name on its arched top (picked from ten pictures, December 31, 2026). He didn't want a gold sign, pieces standing on top, or a line up there saying who designed the games: About, at the bottom, and every game say it.
-- The library shows the games he wants played first, with no heading, and the others under a big **Works in Progress**. He says which game goes where. One heading is enough. Sort and filter are "in there in one place", behind one button (December 31, 2026). Filters combine. How it works: `spec/publishing.md`.
+- The bookcase is all wood, a dark walnut, against a deep red wall, with the library's name on its arched top (December 31, 2026). He didn't want a gold sign, pieces standing on top, or a line up there saying who designed the games: About says it.
+- The library shows the games he wants played first, with no heading, and the others under a big **Works in Progress**. He says which game goes where. Sort and filter are "in there in one place", behind one button (December 31, 2026). Filters combine. (`spec/publishing.md`)
 - The boxes nearly fill the width there is, on every screen. On a phone the bookcase reaches both edges, so the red wall shows above and below it but not beside it (December 31, 2026).
 - Every box has the same angle and depth, its name on the spine, a border in its own colour, never gold or black at first.
 

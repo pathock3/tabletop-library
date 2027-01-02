@@ -107,7 +107,6 @@ const MountaineeringTable = (() => {
 ` + Object.values(D.zones).map(z => `## ${z.name}\n` + D.dice.map(([id]) => `- **${z.weather[id].name}** (${id}): ` + z.weather[id].rolls.map(([n, f], i) => `${i + 1}: ${[n ? '+' + n : '', f ? 'tired' : ''].filter(Boolean).join(' ')}`).join(', ')).join('\n')).join('\n') });
   };
   const sheets = { how: t => ({ kids: [how(t), t.button('Got it', { look: 'go', close: true })] }) };
-  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the mountain', { look: 'go', close: true })]);
 
   // a mountain at dawn above the clouds, with a flag on it and a rope of climbers
   const peak = () => `<svg viewBox="0 0 620 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="mtSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17335e"/><stop offset=".6" stop-color="#e98a5b"/><stop offset="1" stop-color="#ffd98f"/></linearGradient><linearGradient id="mtRock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b7391"/><stop offset="1" stop-color="#22334d"/></linearGradient></defs>
@@ -135,7 +134,7 @@ const MountaineeringTable = (() => {
   return {
     versus: { now: true, start: t => custom(t, true) }, who: { solo: 'Alone', bot: true, here: true, online: true, was: t => (k => (k === 'bots' ? 'bot' : k))((t.keep('choices', {}) || {}).who) }, vars: { page: 'home' },          // (Play online: a friend takes one of the other places)
     buttons: { main: ['go'] },
-    css: typeof MountaineeringTheme === 'string' ? MountaineeringTheme : '', art: { peak, slope, beast }, front, screen, sheets, menu, motion: { ms: 650 },
+    css: typeof MountaineeringTheme === 'string' ? MountaineeringTheme : '', art: { peak, slope, beast }, front, screen, sheets, motion: { ms: 650 },
     rivals: { art: (t, who) => t.art('beast', [who.name, who.mood]), moods: true },          // (an animal's face, which shows how they feel)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
     // once the die lies still: the steps up, the wind of a red die, a fall (felt too), a new checkpoint, the flag at the top

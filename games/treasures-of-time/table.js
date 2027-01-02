@@ -91,7 +91,6 @@ const TreasuresTable = (() => {
 - **Two players**: one round, and all four eras count.` });
   }
   const sheets = { how: t => ({ kids: [how(t, t.view && t.view.seats), t.button('Got it', { look: 'go', close: true })] }) };
-  const menu = t => t.menu(['settings', 'engine', t.button('Main menu', { do: 'home' }), t.button('Back to the auction', { look: 'go', close: true })]);
   function cover() {
     const card = (x, y, r, e, n) => { const E0 = D.eras[e]; return `<g transform="translate(${x} ${y}) rotate(${r}) scale(.72)"><rect x="-52" y="-72" width="104" height="144" rx="12" fill="${E0.colour}" stroke="#2a1608" stroke-width="5"/><rect x="-42" y="-34" width="84" height="74" rx="8" fill="#fff3d6"/><text y="24" font-size="56" text-anchor="middle">${E0.pictures[n - 1]}</text><text x="-32" y="-44" font-size="26" font-weight="900" fill="#fff" text-anchor="middle">${n}</text><g transform="translate(16 -68) scale(.28)">${TreasuresPieces.sign(e).replace(/<\/?svg[^>]*>/g, '')}</g></g>`; };
     return `<svg viewBox="0 0 640 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 252H640V330H0Z" fill="#4a2a12"/><path d="M0 252H640V262H0Z" fill="#7a4a20"/>${card(162, 172, -11, 'egypt', 12)}${card(267, 160, -4, 'greece', 12)}${card(373, 160, 4, 'viking', 12)}${card(478, 172, 11, 'modern', 12)}</svg>`;
@@ -100,7 +99,7 @@ const TreasuresTable = (() => {
   return {
     versus: { now: true, start: t => { const c = choices(t); return { players: seats(Object.assign({}, c, { people: 1 })) }; } }, who: { bot: true, here: true, online: true, was: t => ((t.keep('choices', {}) || {}).people > 1 ? 'here' : 'bot') },          // (Play online: friends take the computer's places)
     buttons: { main: ['go'], cards: { pickera: 'an era to drop, with its sign and what it would score' } },
-    css: (house ? house.css : '') + (typeof TreasuresTheme === 'string' ? TreasuresTheme : ''), art: { sign: TreasuresPieces.sign, cover }, screen, front, sheets, menu, cover: () => false,
+    css: (house ? house.css : '') + (typeof TreasuresTheme === 'string' ? TreasuresTheme : ''), art: { sign: TreasuresPieces.sign, cover }, screen, front, sheets, cover: () => false,
     rivals: { art: (t, who) => t.box((D.people[who.name] || D.campaign[who.index]).icon, 'icon'), look: 'about' },          // (a rival's picture, beside their name and on the card about them)
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page : null) },
     vars: Object.assign({ page: 'home' }, house ? house.vars : {}), after: (t, m, before) => house.fx(t, before), fresh: (t, before) => house.fx(t, before),

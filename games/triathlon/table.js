@@ -146,7 +146,7 @@ const TriathlonTable = (() => {
     const o = E.standings(g), w = g.winners[0];
     return t.screen([bar(t, 'Final standings', `${g.cfg.races} ${g.cfg.races === 1 ? 'race' : 'races'}`),
       t.grid([1, 0, 2].filter(k => o[k] !== undefined).map(k => t.box([t.art('racer', [2, o[k], k === 0], 'pic'), t.box([t.text(String(k + 1), 'n'), g.players[o[k]].name], 'block')], 'p' + k)), 'podium'),
-      t.title(w === t.me ? 'You win the circuit!' : g.players[w].name + ' wins the circuit', 'winner'), board(t, g, o, true), t.grid([btn(t, 'Play again', { go: { options: options(t) } }, 'go'), btn(t, 'Menu', { do: 'home' })], 'two')]);
+      t.title(w === t.me ? 'You win the circuit!' : g.players[w].name + ' wins the circuit', 'winner'), board(t, g, o, true), t.grid([btn(t, 'Play again', { go: { options: options(t) } }, 'go'), btn(t, 'Main menu', { do: 'home' })], 'two')]);
   }
 
   // ---------------- the pop-ups, and the first-time tips ----------------
@@ -171,7 +171,7 @@ const TriathlonTable = (() => {
 - **Between races** speed, fatigue and speed cards are cleared.` });
   };
   const sheets = { how: t => ({ kids: [how(t), btn(t, 'Got it', { close: true }, 'go')] }) };
-  const menu = t => t.menu(['settings', 'engine', btn(t, 'Main menu', { do: 'home' }), btn(t, 'Back to the race', { close: true }, 'go')], 'btn');
+  const menu = { look: 'btn', back: 'btn go' };
   function tip(t) {
     const g = t.view.g, p = g.players[t.me], racing = g.phase === 'race', training = g.phase === 'train', q = (key, now, title, text) => (now ? { key, title, text } : null);
     return !settings(t).teach ? null : [

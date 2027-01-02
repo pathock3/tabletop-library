@@ -178,7 +178,7 @@ const ThriftShopTable = (() => {
     return t.col([
       t.text(`👑 ${win.map(i => you(t, i)).join(' and ')} ${win.length > 1 ? 'share the crown' : win[0] === t.me ? 'win' : 'wins'}!`, 'crown'),
       t.col(tot.map((_, i) => i).sort((a, b) => tot[b] - tot[a]).map(i => t.rank(you(t, i), g.players[i].likes.join(' + '), String(tot[i]), { look: 'row2', win: tot[i] === top })), 'final'),
-      t.row([t.button('Play again', { look: 'btn gold', do: 'again' }), t.button('Round log', { look: 'btn', open: 'log' }), t.button('Menu', { look: 'btn alt', do: 'home' })], 'choices last'),
+      t.row([t.button('Play again', { look: 'btn gold', do: 'again' }), t.button('Round log', { look: 'btn', open: 'log' }), t.button('Main menu', { look: 'btn alt', do: 'home' })], 'choices last'),
     ], { look: 'reveal end', key: 'final' });
   }
 
@@ -245,11 +245,6 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
   };
   const sheets = {
     how: t => ({ look: 'sheet', kids: [how(t, settings(t)), t.button('Got it', { look: 'btn gold', close: true })] }),
-    menu: t => ({ look: 'sheet', kids: [t.text('Menu', 'h3')].concat(t.menu([
-      t.button('Round log', { look: 'btn', open: 'log' }), t.button('Settings', { look: 'btn', do: 'settings' }),
-      t.v.debug ? t.button('🎨 Art gallery', { look: 'btn alt', set: { screen: 'gallery' }, shut: true }) : null, t.v.debug ? t.button('📋 Invite rules', { look: 'btn alt', set: { screen: 'rules' }, shut: true }) : null,
-      'engine', t.button('Main menu', { look: 'btn', do: 'home' }),
-      t.button('Back to the table', { look: 'btn alt', close: true })], 'btn')) }),
     log: (t, copied) => ({ look: 'sheet sheetwide', kids: [t.text('Round log', 'h3'), t.field(E.logText(t.view.g), null, { look: 'log', lines: 2, read: true }), t.row([t.button(copied ? 'Copied' : 'Copy', { look: 'btn gold', run: t => { if (t.copy(E.logText(t.view.g))) t.open('log', true); } }), t.button('Close', { look: 'btn alt', close: true })], 'choices')] }),
   };
 
@@ -312,7 +307,7 @@ Tied players share a place and both get the better payout. Lucky Penny wins ever
     won: t => { const g = t.view.g, tot = g.players.map((_, i) => E.totalLikes(g, i)), top = Math.max(...tot); return g.phase !== 'over' ? null : { key: 'over', lost: tot[t.me] < top, words: tot.filter(x => x === top).length > 1 ? 'You share the crown!' : 'You win!', note: 'The best dressed of them all' }; },
     versus: { now: true, start },          // (Play online: a friend takes a computer shopper's place)
     buttons: { main: ['gold', 'go'], small: { trait: 'on a card as big as the hand, where all four traits stand beside each other' }, pieces: { shopper: 'the shopper, who changes clothes when touched' } },
-    css: ThriftShopTheme, stage: { w: 1180, h: 820 }, tips: false, pieces, moves, sheets, front, after, tick, errors, drag: { hold: true },
+    css: ThriftShopTheme, stage: { w: 1180, h: 820 }, tips: false, pieces, moves, sheets, menu: { look: 'btn', back: 'btn gold', rows: [{ text: 'Round log', open: 'log' }] }, front, after, tick, errors, drag: { hold: true },
     art: { card: c => Art.card(c), figure: b => Art.figure(b), sand },
     vars: () => ({ screen: '', elapsed: 0, next: [], on: 0 }), place: t => (t.v.screen || { invite: 'thrift', swap: 'build' }[t.view.g.phase] || t.view.g.phase),
     carry: [['look-settings', 'thriftshop26-settings']],

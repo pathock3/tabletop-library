@@ -1,6 +1,6 @@
 # ☰ and the menu in a game (SPEC 3.5h)
 
-Read this before you touch a game's ☰ or what its menu holds. Code: `t.menuButton`, `t.menu` (`engine/scene.js`), `menuItems` (`engine/app.js`), `menu` (`engine/shell.js`), the Play with others panel (`engine/table.js`).
+Read this before you touch a game's ☰ or what its menu holds. Code: `t.menuButton`, `menuSheet` (`engine/scene.js`), `menuItems` (`engine/app.js`: the rows, their order and words), `menu` (`engine/shell.js`, for a game without a table of parts), the Play with others panel (`engine/table.js`).
 
 ## The button
 
@@ -24,21 +24,50 @@ Why (read on January 1, 2027):
 - **Another button with only a sign on it in that corner** gets the look `t-corner`, which is the same size.
 - Memorize Pi has none: its grid is its main menu, one button away. A main menu has none either, but ‹ Library in that corner.
 
-## What the menu holds
+## The menu: all of it is the engine's
 
-Patrick, January 1, 2027: "it's got a ton of options that we don't need to see." So it is short, and the engine decides it for every game.
+Patrick, January 1, 2027: "it's got a ton of options that we don't need to see." January 2: "I see one with restart and an emoji, and I think that's different from what I saw in one more. So again, we want that menu to be as consistent as possible between games, which is where the engine comes in." And of a row Other games: "I think it should say main menu, because I think we want that to be consistent across all games."
 
-| In the menu | Why |
+So the engine draws the whole menu: one panel in the middle of the screen, the word Menu, and these rows, one under another, in this order and these words:
+
+| Row | |
 |---|---|
-| **Undo** | first, where the game has it |
-| **Restart** | "basically quickly restart the game. So if it's not going well, you can just start over, try again" |
+| **Back to the game** | first, in the game's main colour. A tap beside the panel does the same |
+| **Undo** | faint when there is nothing to take back; a tap says why. Left out where everybody acts at once, and in One More… |
+| **Restart** | "if it's not going well, you can just start over, try again". A second tap does it |
+| *the game's own rows* | here and nowhere else |
 | **Play with others** | Play together and Let someone watch: "that's how you would trigger adding them to a game that you've already started" |
-| Settings, Achievements, Report a problem, Main menu | |
-| what belongs to this game only | the Pokédex, a Round log |
+| **Achievements** | the one row with a picture, the medal: "Some do. The achievements one makes it clear" |
+| **Settings** | |
+| **Report a problem** | |
+| **Main menu** | the game's own main menu, last. In Mini Roll & Writes that is the page with its five games |
 
-**Not in the menu**, only on the main menu: How to play; the version and its date (`t.credits`); New game; Play against each other, which "would be for making a whole new game" (it is Play online, where a new game is set up: `spec/setup-page.md`). `tests/menu-in-game.test.js` holds every game to this.
+- **A row that does not apply is left out**, never greyed (but for Undo). On a phone on its side the rows stand two by two, between Back to the game and Main menu.
+- **Words alone.** Gray emoji on every row made nothing clearer, so none has one.
+- **A game gives colours and a font**, and nothing else of the look: `.t-sheet`, or `.t-menu-sheet` for this panel alone, in its theme. Places and sizes are in `TOUCH`.
+- **The same words where a game ends**: Main menu, never Menu or Other games.
 
-A game lists `'settings'`, `'engine'` and its own rows in `t.menu`; the engine puts its rows in, Undo and Restart at the top. Never write a New game, Retry or How to play row.
+**Not in the menu**, only on the main menu: How to play; the version and its date (`t.credits`); New game; Play against each other, which "would be for making a whole new game" (it is Play online, where a new game is set up: `spec/setup-page.md`).
+
+In the game's table, all of it optional:
+
+```js
+menu: {
+  look: 'btn', back: 'btn gold',                          // which of the game's looks the rows have, and Back to the game ('go' when left out)
+  rows: [{ text: 'Round log', open: 'log' }],             // its own rows, or t => […]: { text, open | run | set }
+  undo: t => […], home: t => ({ at, also }),              // its own Undo rows (Dig Dig BOOM!: one for each of two people at one screen); what more goes with Main menu
+}
+```
+
+| Game | Its own rows |
+|---|---|
+| Kingslayer | Rules in this game |
+| Pokémon Roll! | Pokédex, Hall of Fame (not in a battle). Achievements is in there, so it is no row (Patrick) |
+| Shadow Academy | What happened |
+| This Means WAR! | Your faction’s cards, Your units |
+| Thrift Shop | Round log |
+
+An own row that says what an engine's row says is refused when the menu opens, and `tests/menu-in-game.test.js` opens the menu of every game and compares its rows, words and order with this page: a game that writes a menu itself fails. Memorize Pi has no menu: its grid is its main menu, so its button says Back to grid.
 
 ## Restart
 

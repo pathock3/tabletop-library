@@ -12,7 +12,8 @@
          { ask: 'How many players?', kids: [t.pick(…)], note: 'You and 3 computers' },      kids: the answers to this one question; note: a short line under them
          …                                                                                               (an empty entry is left out: what does not apply is not shown)
        ],
-       more: { now: ['60 seconds', 'Handicap on'], asks: [ … ] },      what hardly anybody changes: folded, and its button says how things stand
+       more: { now: ['60 seconds', 'Handicap on'], asks: [ … ] },      what hardly anybody changes: folded, and its button says how things stand. Two things or more:
+                                                                       one alone is never folded away, it is one more box (Patrick, January 2, 2027)
        play: start(t), word: 'Play',                     what Play starts (as a button's `go`), and what it says. With 'online' answered it makes the link instead (the table's versus)
        look: ['big go', 'big'],                                        the game's own look for Play
      })], 'custom')
@@ -46,7 +47,7 @@
     }), act, { name: 'level', look: 't-levels' }), R = x.streaks && game.rivals, L = R && R.list.find(l => l.level === R.level(level)); return L ? box([row, t.streaks(L.id, 'line')], 't-ask-part') : row; };          // (streaks: yours against the one picked)
     Object.defineProperty(t, 'setGrow', { get: () => Math.max(1, Math.min(1.25, t.W / 700)) });          // (how much bigger such a page may be drawn: not on a phone, where its answers need the whole width)
     t.setUp = x => {
-      const asks = some(x.who ? whoAsk(x.who) : null).concat(some(x.asks)), more = x.more && some(x.more.asks).length ? x.more : null, open = !!t.v.setMore, look = [].concat(x.look || 'big go')[0], online = !!x.who && t.who === 'online', again = t.again();
+      const rest = some(x.more && x.more.asks), asks = some(x.who ? whoAsk(x.who) : null).concat(some(x.asks), rest.length === 1 ? rest : []), more = rest.length > 1 ? x.more : null, open = !!t.v.setMore, look = [].concat(x.look || 'big go')[0], online = !!x.who && t.who === 'online', again = t.again();
       return box([
         open && more && t.H < 520 ? null : asks.map(ask),          // (on a phone held sideways the options take the questions' place while they are open: all of it would be too small to touch)
         more ? box([t.button('More options', { look: 't-more-button', key: 'set-more', on: open, label: 'More options', note: some(more.now).join(' · '), set: { setMore: !open } }), open ? box(some(more.asks).map(ask), 't-more-asks') : null], 't-ask t-more') : null,

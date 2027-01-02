@@ -42,7 +42,7 @@ Rebuilt on the full engine (December 2026). The rules, the cards and the compute
 - Every step is an engine move (the moves above, plus `gset`, the original's Grit button that goes back to none after the most, and `movekit` /
   `movekeep`, a card dragged onto a place).
 - The computer opponents run on the engine's clocks; the clocks stand still while the screen does (the menu, How to play, a tip, a note), as the original's did.
-- Undo (in the ☰ menu, one step of your Dig) is the engine's. The menu also has the engine's rows (Play with others, Report a problem). With two players the
+- Undo (in the ☰ menu, one step of your Dig) is the engine's. With two players the
   menu has an Undo for each (`undoRow: false`: the engine adds none).
 - Two players: each digs once they have read the final round's note (as in the original).
 - Playtest stays on the front screen, played there as in the original: it is not a game the engine keeps.

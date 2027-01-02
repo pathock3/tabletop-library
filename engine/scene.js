@@ -18,7 +18,9 @@
        sheets: { name(t, arg) -> { title, kids, look, stay } }        pop-ups, opened by a part's `open: 'name'` (live: true, what happens by itself goes on behind it;
                              a part with `open: 'name', over: true` opens it on top of the one that is there, and closing it brings that one back; swipe(t, 1 or -1): a finger that goes left or right over it;
                              by: key, it stands under the part with that key, or above it, with an arrow to it, and that part stays lit)
-       menu(t)               the rows of the one menu (t.menu)
+       menu: { look, back, rows(t), undo(t), home(t) }     the menu is the engine's, the same in every game (menuSheet, spec/menu.md); all of this may be left out. The game says which of its looks
+                             the rows have (look) and Back to the game (back; 'go'), and its theme gives .t-menu-sheet its colours; its own rows: [{ text, open | run | set }], never a row the engine has; undo: its own Undo rows, when
+                             it takes moves back itself; home: what more goes with Main menu ({ at, also }, or { run })
        after(t, move, before)      something to do after a move made here (open a pop-up)
        roll: { ms, sound, when(move, before) }      a move that rolls: for ms the dice (t.die with sides) tumble through other faces and
                              nothing can be touched (t.rolling; t.before: the view until this move); then landed. throws: solid dice are thrown across the table (scene-dice.js)
@@ -339,11 +341,17 @@ ${TL.button.css('.t-root .t-btn.t-main', 'main')}
 .t-root .t-btn.t-choose { flex-direction: column; align-items: stretch; text-align: left; height: auto !important; min-height: calc(var(--b) * 1.5) !important; max-width: none !important; padding: calc(var(--b) * .13) calc(var(--b) * .25) !important; } .t-root .t-btn.t-choose small { font-size: max(calc(13px / var(--grow, 1) / var(--in, 1)), calc(var(--b) * .25)) !important; line-height: 1.2 !important; }
 .t-root .t-btn small { display: block; font-size: max(calc(12px / var(--grow, 1) / var(--in, 1)), calc(var(--b) * .245)) !important; line-height: 1.1 !important; }
 .t-stack, .t-two { display: grid; gap: calc(var(--btn-gap) / var(--grow, 1)); } .t-root .t-stack { width: min(100%, calc(var(--btn-wide) / var(--grow, 1))); flex: none; margin-left: auto; margin-right: auto; } .t-two { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .t-root .t-stack .t-btn { width: 100%; margin: 0; min-width: 0 !important; }
-.t-root .t-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 34%), 1fr)); gap: 12px; width: 100%; align-self: stretch; }
-.t-root .t-menu > .t-button { width: 100%; margin: 0; justify-self: center; }
+/* the menu: one panel, in the middle, the same in every game (menuSheet). A theme gives .t-sheet, or .t-menu-sheet alone, its colours and its font */
+.t-root .t-shade.t-menu-shade { position: absolute !important; inset: 0 !important; z-index: 96 !important; box-sizing: border-box; display: flex !important; align-items: center !important; justify-content: center !important; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) !important; background: rgba(0,0,0,.62) !important; overflow: hidden !important; animation: none; }
+.t-root .t-sheet.t-menu-sheet { position: relative !important; inset: auto !important; transform: none !important; display: flex !important; flex-flow: column !important; align-items: stretch !important; box-sizing: border-box !important; width: calc(var(--btn-wide) + var(--btn) * .7) !important; min-width: 0 !important; max-width: 100% !important; height: auto !important; max-height: 100% !important; margin: 0 !important; padding: calc(var(--btn) * .28) calc(var(--btn) * .33) calc(var(--btn) * .36) !important; gap: calc(var(--btn) * .2) !important; border-width: 2px !important; border-style: solid !important; border-radius: calc(var(--btn) * .42) !important; box-shadow: 0 12px 40px #000a !important; overflow-y: auto !important; animation: none !important; }
+.t-root .t-sheet.t-menu-sheet.two { width: calc(var(--btn-wide) * 1.5 + var(--btn) * .7) !important; } .t-root .t-menu-sheet.low > .t-title { display: none; } .t-root .t-menu-sheet.low { padding-top: calc(var(--btn) * .3) !important; }
+.t-root .t-menu-sheet > .t-title { margin: 0 !important; padding: 0 !important; font-size: calc(var(--btn) * .44) !important; line-height: 1.2 !important; text-align: center !important; }
+.t-root .t-menu-shade ~ .t-toast { z-index: 97 !important; }          /* (the menu lies over dice that still roll; why Undo is off, over the menu) */
+.t-root .t-menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--btn) * .17); width: 100%; flex: none; } .t-root .two > .t-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.t-root .t-menu > .t-btn { display: flex !important; flex-flow: row nowrap !important; width: 100% !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; justify-self: stretch; } .t-root .t-menu .t-icon { display: block; flex: none; width: calc(var(--btn) * .5); height: calc(var(--btn) * .5); } .t-root .t-menu .t-icon img { display: block; width: 100%; height: 100%; }
 .t-root .t-menu > .t-wide { grid-column: 1 / -1; }
 .t-root .t-menu > .t-button.off { opacity: .45; }          /* (Undo with nothing to take back; touched, it still says why) */
-.t-root .t-sheet > .t-btn, .t-root .t-menu > .t-close { display: flex; width: 100%; align-self: center; justify-self: center; flex: none; margin-left: auto; margin-right: auto; }
+.t-root .t-sheet > .t-btn { display: flex; width: 100%; align-self: center; justify-self: center; flex: none; margin-left: auto; margin-right: auto; }
 .t-root .t-link.t-lib { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: auto; bottom: auto; box-sizing: border-box; display: inline-flex; align-items: center; width: auto; height: 52px; min-height: 52px; margin: 0; padding: 0 20px; border-width: 2px; border-style: solid; border-radius: 26px; font: 800 18px/1.2 system-ui, sans-serif; letter-spacing: 0; text-decoration: none; text-transform: none; white-space: nowrap; box-shadow: none; }
 .t-root [data-whole] > .t-link.t-lib { transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 0; top: calc(max(10px, env(safe-area-inset-top)) / var(--grow, 1)); left: calc(max(12px, env(safe-area-inset-left)) / var(--grow, 1)); }
 .t-root .t-button { text-shadow: none; }
@@ -432,7 +440,7 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
       marked: key => marks.get(String(key)) || null,
       mark(keys, look, ms, value) { if (rushing && tapDoes('mark', String([].concat(keys)[0])) === 'skip') { keys = [].concat(keys).filter(k => keeps(String(k))); if (!keys.length) { if (!telling) redraw(); return; } } const m = { look, value }, list = [].concat(keys).map(String); for (const k of list) marks.set(k, m); if (!telling) redraw(); wait(() => { let had = false; for (const k of list) if (marks.get(k) === m) { marks.delete(k); had = true; } if (had && R.isConnected) redraw(); }, ms, keeps(list[0] || '') ? null : 'mark', list[0]); },
       tips: tips(game),
-      get rolling() { return rolling; }, get rushed() { return rushed; }, get fast() { return !!fast; }, get cheered() { return cheered !== null && cheered === playing; }, get before() { return rolling ? rollFrom : null; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
+      get popup() { return sheet && sheet.name; }, get rolling() { return rolling; }, get rushed() { return rushed; }, get fast() { return !!fast; }, get cheered() { return cheered !== null && cheered === playing; }, get before() { return rolling ? rollFrom : null; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
       clock: () => root.performance.now(),
       play: make, redraw, set(x) { Object.assign(t.v, x); redraw(); },
       pick(id, list) { picks[id] = list; },
@@ -443,12 +451,7 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(), urge() { if (!rushed) urge(); },
       measure: (key, inside) => measured.measure(key, inside), ruler: look => measured.ruler(look), flicked: key => { const q = flicks.get(key); return !!q && q.done; }, rolled: id => rolls.has(id) && !tosses.some(q => q.id === id),
       camera: (view, x) => TL.camera.create(view, Object.assign({ speed: () => t.speed() * brisk('camera'), reduced: () => !!(reducedQ && reducedQ.matches) }, x || {}, x && typeof x.moves === 'function' ? { moves: (from, to) => x.moves(from, to, t) } : null)),
-      // the one menu's rows: 'settings' | 'engine' (the engine's own rows; Undo and Restart come first: spec/menu.md) | a part; look: of the rows the engine writes; icons: with their pictures
-      menuRows: (rows, look, icons) => [].concat(...(rows.includes('engine') ? ['first'] : []).concat(rows).map(r => (r === 'engine' || r === 'first' ? (TL.menu ? TL.menu.items() : []).filter(x => !(S.goalsIn && x.id === 'achievements')).filter(x => (x.id === 'undo' || x.id === 'restart') === (r === 'first')).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, why: x.off || undefined, confirm: x.confirm, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
-      menu: (rows, look, icons) => tiles(t.menuRows(rows, look, icons)),          // (menuRows: the same rows loose, for a game that adds something to them first)
     };
-    // the menu's rows stand two by two, as big as a finger likes them; the way back to the game, and words, have a line to themselves
-    const tiles = rows => { const small = rows.filter(r => r.is === 'button' && r.close === undefined), odd = small.length % 2 ? small[small.length - 1] : null; return [{ is: 'box', look: 't-menu', kids: rows.map(r => (r === odd || !small.includes(r) ? Object.assign({}, r, { look: ((r.look || '') + ' t-wide').trim() }) : r)) }]; };
     for (const [name, make1] of Object.entries(BUILD)) t[name] = (...a) => Object.assign({ is: name }, make1(...a));
     // the same in every game: the way into the one menu, and from a game's main menu back to the library (only when it was opened from there)
     t.menuButton = x => t.button('', Object.assign({ open: 'menu' }, x && (x.do || x.run) ? { open: undefined } : null, x, { look: 't-menu-btn t-corner', label: 'Menu', kids: [{ is: 'box', cls: 'tl-bars' }, { is: 'box', cls: 'tl-word', kids: 'Menu' }] }));
@@ -530,9 +533,20 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
     }
 
     // ---- the whole screen ----
+    // the menu (spec/menu.md): all of it is the engine's, the same in every game: the panel, the rows, their order and words (app.js: menuItems). A game gives it colours, and its own rows their words
+    const OURS = /^(back\b|keep playing|close|undo|restart|retry|new game|play with others|online|achievements|settings|report|main menu|how to play)/i;
+    function menuSheet() {
+      const M = S.menu || {}, say = (k, d) => (typeof M[k] === 'function' ? M[k](t) : M[k] || d), list = k => [].concat(say(k, [])).filter(Boolean), own = list('rows'), undo = list('undo');
+      for (const r of own) if (r.is || !r.text || OURS.test(r.text)) throw new Error('table.menu.rows: a row is { text, open | run | set }, and never one of the engine\'s ("' + (r.text || r.is) + '")');
+      const items = TL.menu ? TL.menu.items({ own, undo }) : undo.concat(own, { id: 'settings', label: 'Settings' }, { id: 'home', label: 'Main menu' });
+      const rows = [{ text: 'Back to the game', look: M.back || 'go', close: true, key: 'menu-back' }].concat(items.filter(x => !(S.goalsIn && x.id === 'achievements')).map(x => Object.assign({ look: M.look }, x.text ? Object.assign({ shut: !x.open }, x) : Object.assign({ text: x.label, off: !!x.off, why: x.off || undefined, confirm: x.confirm, key: 'menu-' + x.id, icon: x.icon ? { is: 'art', src: x.icon } : undefined }, x.id === 'settings' ? { do: 'settings' } : x.id === 'home' ? ((h = say('home')) => (h && h.run ? h : Object.assign({ do: 'home' }, h)))() : { do: 'menu:' + x.id }))));
+      // one under another; two by two where the screen is too low for that (a phone on its side), without the word Menu where that is still too much
+      const b = Math.max(48, Math.min(64, Math.min(t.W, t.H) * .0732)), tall = (n, head) => b * (n * 1.17 + (head ? 1.45 : .75)) > t.H - 16, n = rows.length, two = t.H > 0 && t.W >= 560 && tall(n, true), low = two && tall(2 + Math.ceil((n - 2) / 2), true), odd = two && n % 2 ? n - 2 : -1;
+      return { look: 't-menu-sheet' + (two ? ' two' : '') + (low ? ' low' : ''), shade: 't-menu-shade', title: 'Menu', kids: { is: 'box', look: 't-menu', kids: rows.map((r, i) => Object.assign({ is: 'button' }, r, { look: ((r.look || '') + (two && (!i || i === n - 1 || i === odd) ? ' t-wide' : '')).trim() })) } };
+    }
     function sheetPart(sheet, depth) {
       if (!sheet) return null;
-      const f = sheet.name === '_choose' ? (x, list) => ({ look: 'choose', kids: list.map((m, i) => ({ is: 'button', key: 'choose-' + i, text: (i + 1) + '. ' + ((m.ui && (m.ui.label || m.ui.button)) || m.move), move: m })) }) : sheet.name === 'menu' && S.menu ? () => ({ title: 'Menu', look: 'menu', kids: S.menu(t) }) : (S.sheets || {})[sheet.name] || (sheet.name === 'rival' && game.rivals ? (t, seat) => TL.scene.rivals.card(t, seat, S) : sheet.name === 'tip' ? (t, q) => ({ title: q.title, kids: [t.page(q.text), t.button('Got it', { look: 'go', close: true })] }) : null); if (!f) throw new Error('table: there is no sheet "' + sheet.name + '"');
+      const f = sheet.name === '_choose' ? (x, list) => ({ look: 'choose', kids: list.map((m, i) => ({ is: 'button', key: 'choose-' + i, text: (i + 1) + '. ' + ((m.ui && (m.ui.label || m.ui.button)) || m.move), move: m })) }) : sheet.name === 'menu' ? menuSheet : (S.sheets || {})[sheet.name] || (sheet.name === 'rival' && game.rivals ? (t, seat) => TL.scene.rivals.card(t, seat, S) : sheet.name === 'tip' ? (t, q) => ({ title: q.title, kids: [t.page(q.text), t.button('Got it', { look: 'go', close: true })] }) : null); if (!f) throw new Error('table: there is no sheet "' + sheet.name + '"');
       const x = f(t, sheet.arg); if (!x) return null; stops = stops || !!x.stops; live = depth ? live : !!x.live;
       return { is: 'box', cls: 't-shade', look: x.shade, shade: true, key: 'sheet' + (sheet.under ? '-' + sheetsUnder(sheet) : ''), swipe: x.swipe, by: x.by, close: x.stay ? undefined : true, self: true, kids: { is: 'box', cls: 't-sheet', look: x.look, key: 'sheet-' + sheet.name, kids: [x.title !== undefined ? { is: 'title', text: x.title } : null].concat(x.kids) } };
     }
@@ -543,7 +557,7 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
     // a first-time tip as a note above the table (tipNote)
     let note = null;
     function notePart() {
-      if (!S.tip || !S.tipNote || o.front || (sheet && typeof S.tipNote !== 'function') || !t.tips.on()) return (note = null);
+      if (!S.tip || !S.tipNote || o.front || (sheet && sheet.name === 'menu') || (sheet && typeof S.tipNote !== 'function') || !t.tips.on()) return (note = null);
       const list = [].concat(S.tip(t) || []).filter(Boolean); note = list.find(q => note && q.key === note.key) || list.find(q => !t.tips.seen(q.key)) || null; if (!note) return null;
       const q = note; if (typeof S.tipNote === 'function') return { is: 'box', cls: 't-tip', key: 'tip', kids: S.tipNote(t, q) }; return { is: 'button', cls: 't-tip', key: 'tip', kids: [{ is: 'title', text: q.title }, { is: 'text', text: q.text }, { is: 'text', look: 'small', text: S.tipNote }], run: () => { t.tips.see(q.key); note = null; } };
     }
@@ -908,6 +922,7 @@ ${TL.menuButton.css('.t-root .t-button.t-menu-btn')}
           if (w === 'again') { sheet = null; if (ending) { const e = ending; ending = null; e.resolve('again'); } else if (o.onAgain) o.onAgain(); return; }
           if (w === 'versus') { TL.table.versus(); return; }
           if (w === 'settings') { setting = true; redraw(); TL.settings.open(() => { setting = false; if (R.isConnected) redraw(); }); return; }
+          if (w === 'menu' && !id) { t.open('menu'); return; }
           if (w === 'menu') { if (!n.over) { sheet = null; redraw(); } if (o.onMenu) o.onMenu(id); return; }
           if (w === 'ready') { const c = covering; covering = null; if (c) c.resolve(); redraw(); return; }
           if (w === 'seen') { if (note) t.tips.see(note.key); note = null; redraw(); return; }

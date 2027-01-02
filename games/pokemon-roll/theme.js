@@ -741,8 +741,7 @@ img { object-fit:contain; }
 .card.grid .f.sz3 .n { font-size:calc(var(--cw)*.068); }
 .card.grid .f.sz3 .mt { line-height:calc(var(--cw)*.06); }
 .card.grid .f.sz3 .n { width:calc(var(--cw)*.09);height:calc(var(--cw)*.09); }
-/* the menu: every row on the screen at once (--k: smaller rows where they would not fit) */
-.sheet .menubox { display: flex; flex-direction: column; gap: calc(12px * var(--k, 1)); padding: calc(18px * var(--k, 1)); max-height: 94vh; } .menubox > .btn { flex: none; } .menubox > .h2 { flex: none; margin-bottom: 0; }
+.t-menu-sheet { background: #17264a; border-color: #ffffff44; }
 /* what the old page wrote by hand, and what is the engine's */
 .t-shade { background: none; } .t-shade.high { z-index: 80; } .t-sheet { display: contents; } .t-tip { position: static; transform: none; } .t-toast { bottom: auto; }
 .art > .t-sprite { position: static; flex: none; width: 100%; height: 100%; margin-bottom: calc(var(--cw)*.01); } .art > .t-sprite > img { margin: 0 !important; } .avc { gap: 6px; } .avc > .pix > img { width: 44px; height: 44px; }

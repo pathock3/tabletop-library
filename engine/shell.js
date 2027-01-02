@@ -51,7 +51,7 @@ ${TL.menuButton.css('.sh-menu-btn')}
 .sh-card p { margin: 8px 0; color: #e7e0f2; }
 .sh-b { margin-top: 10px; border: 0; background: #3a3150; color: #fff; font: 700 18px -apple-system, system-ui, sans-serif; cursor: pointer; text-decoration: none; }
 ${TL.button.css('.sh-b:not([data-open])', 'std', { wide: true })} ${TL.button.css('.sh-start > .sh-card > .sh-b.go', 'main', { wide: true })} ${TL.button.css('.sh-seg button', 'std', { opt: true })} ${TL.button.css('.sh-step button', 'std', { sign: true })} ${TL.button.css('.sh-tip button', 'std', { wide: true })} ${TL.button.css('.sh-file > .sh-b:not([data-open])', 'std', { sign: true })}
-.sh-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, 34%), 1fr)); gap: 12px; margin-bottom: 14px; } .sh-tiles .sh-b { margin: 0; flex-direction: column; } .sh-tiles .sh-b:last-child:nth-child(odd) { grid-column: 1 / -1; } .sh-tiles .sh-off { display: block; }
+.sh-tiles { display: grid; gap: calc(var(--btn) * .17); } .sh-tiles .sh-b { margin: 0; gap: 8px; } .sh-tiles .sh-b img { width: calc(var(--btn) * .5); height: calc(var(--btn) * .5); }
 .sh-b.go { background: linear-gradient(#ffd977, #f3a73a); color: #2a1606; box-shadow: 0 4px 0 #a8641d; }
 .sh-b:disabled { opacity: .45; cursor: default; } .sh-b .sh-off { font-size: 13px; font-weight: 600; }
 .sh-b.danger { background: #8f2430; color: #fff; } .sh-reset { margin-top: 22px; color: #ff9f9f; }
@@ -219,20 +219,18 @@ ${TL.button.css('.sh-b:not([data-open])', 'std', { wide: true })} ${TL.button.cs
         });
       });
     }
+    // the one menu (app.js: menuItems) in a game without a table of parts, which has scene.js's: the same rows, one under another
     function menu(m = {}) {
       const items = m.items || [];
       const L = layer('sh-scrim', `<div class="sh-card" role="dialog"><h2>Menu</h2><div class="sh-tiles">
-        ${items.map((it, i) => `<button class="sh-b" data-i="${i}"${it.off ? ' disabled' : ''}>${esc(it.label)}${it.off ? `<small class="sh-off"> \u00b7 ${esc(it.off)}</small>` : ''}</button>`).join('')}
-        ${m.onSettings ? '<button class="sh-b" data-a="settings">Settings</button>' : ''}
-        <button class="sh-b" data-a="new">Main menu</button></div>
-        <button class="sh-b go" data-a="close">Back to the game</button></div>`);
+        <button class="sh-b go" data-a="close">Back to the game</button>
+        ${items.map((it, i) => `<button class="sh-b" data-i="${i}"${it.off ? ' disabled' : ''}>${it.icon ? `<img src="${esc(it.icon)}" alt="">` : ''}${esc(it.label)}${it.off ? `<small class="sh-off"> \u00b7 ${esc(it.off)}</small>` : ''}</button>`).join('')}</div></div>`);
       L.el.addEventListener('click', e => {
         if (e.target === L.el) { L.close(); if (m.onClose) m.onClose(); return; }
         const b = e.target.closest('[data-a],[data-i]'); if (!b) return;
-        if (b.dataset.i !== undefined) { if (b.disabled) return; const it = items[+b.dataset.i]; if (it.confirm && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = it.confirm; return; } L.close(); it.run(); return; }
-        if (b.dataset.a === 'settings') { L.close(); m.onSettings(() => menu(m)); return; }          // (Done comes back to this menu)
-        if (b.dataset.a === 'new') { L.close(); if (m.onNew) m.onNew(); return; }
-        if (b.dataset.a === 'close') { L.close(); if (m.onClose) m.onClose(); }
+        if (b.dataset.i === undefined) { L.close(); if (m.onClose) m.onClose(); return; }
+        if (b.disabled) return; const it = items[+b.dataset.i]; if (it.confirm && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = it.confirm; return; }
+        L.close(); if (it.id === 'settings' && m.onSettings) m.onSettings(() => menu(m)); else it.run();          // (Done comes back to this menu)
       });
       return L;
     }

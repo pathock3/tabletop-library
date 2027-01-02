@@ -57,7 +57,6 @@ const AdvancedCountingTable = (() => {
       t.grid(T.steps.map(s => t.col([t.grid(s.cards.map((n, i) => t.text(String(n), s.down.includes(i) ? 'mc dn' : 'mc')), 'mini'), t.text(s.title, 'name'), t.text(s.note, 'note')], 'step')), 'steps'),
       t.page(T.rulesLines.join('\n')), t.fold(T.finePrintTitle, [t.page(T.finePrint.map((l, i) => `${i + 1}. ${l}`).join('\n'), 'fine'), t.text(t.build, 'credit')])], 'body'),
       t.button(T.done, { look: 'btn gold done', close: true })] }),
-    menu: t => ({ look: 'gmenu', shade: 'drop', kids: t.menu([t.button(T.mainMenu, { do: 'home' }), t.button(T.settings, { do: 'settings', shut: true }), 'engine'], '') }),
   };
 
   // ---------------- the table ----------------
@@ -109,7 +108,7 @@ const AdvancedCountingTable = (() => {
       return { board: { items: r.layout.map((n, i) => ({ id: cardId(n), up: r.faceUp[i], deals: w[i], look: r.faceUp[i] && counted ? 'gilt' : t.v.wrong === i ? 'wrong' : '' })) } }; },
     ui: (m, t) => ({ tap: m.move === 'tap' ? cardId(t.view.r.layout[m.args.pos]) : m.move === 'deal' && m.args.levelIndex === t.view.r.levelIndex ? 'again' : m.move }),
     vars: () => ({ screen: 'menu', delays: [], wrong: null, won: null, key: null }),
-    front: t => (t.v.screen === 'scores' ? scores : t.v.screen === 'levels' ? levels : menu)(t), screen, sheets, after,
+    front: t => (t.v.screen === 'scores' ? scores : t.v.screen === 'levels' ? levels : menu)(t), screen, sheets, menu: { look: 'btn', back: 'btn gold' }, after,
     fresh(t) { const k = key(t.view.r); t.v.won = t.v.wrong = null; t.v.delays = []; if (t.v.key !== k) { t.v.key = k; t.sound('shuffle'); } },
     // the time of the touch goes with every move, and a level that is dealt gets a chance of its own
     stamp: (m, t) => Object.assign({ now: t.clock() }, m.move === 'deal' ? { seed: seed() } : null),

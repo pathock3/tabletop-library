@@ -41,7 +41,7 @@ tests/game.test.js      its tests;  tests/golden.json: whole recorded games and 
 - **Computer players never hold back to cover for a rule** (Patrick, December 31, 2026: "I need to use this app to playtest the game. So if it's not fun for it to be possible for you to lose on turn 2 or whatever, that needs to come up in the playtesting"). A level may play worse, never kinder: no truce, no mercy, no move left out because it isn't fun. When their play shows a problem in the rules, tell him, with numbers.
 - **Numbers live in the data**, never in the logic, and every text that states one changes with it.
 - **Storage names are never written by hand.** Use `TL.store(id)` or its `prefix`; a test refuses `tl2-` in a game's code. Every name a game stores belongs to a part in its `resets`, or `tests/settings.test.js` fails.
-- **One menu in each game**, with the engine's rows in it (`t.menu`). Never a second menu, or a button that only opens one.
+- **One menu in each game**, all of it the engine's (`menuSheet` in `scene.js`, `menuItems` in `app.js`; `spec/menu.md`). Never a second menu, or a button that only opens one.
 - **Every button has the engine's size and shape** (`engine/button.js`, `spec/buttons.md`). A game's table says which looks are main, which are small and why; its theme gives colours and a font.
 - **A setting is an engine setting** unless it is truly about one game (`engine/settings.js`). No game draws a Settings screen.
 - **Piece ids never change** and are never reused (`spec/tabletop-simulator.md`).

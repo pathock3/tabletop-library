@@ -18,7 +18,7 @@ Everything you see and tap: the main menu, the new-game screen (houses, level, T
 
 - The engine keeps the game: Undo, online play (play together, or let someone watch) and the game saved after every move.
 - What Undo may not take back in Fair play (`undoStops` in `game.js`, December 26, 2026): nothing the other houses answered or voted, nor cards that came to you.
-- The menu also has the engine's rows (Play with others, Report a problem); the Rules Lab opened from the end of a game is on the front screen.
+- Rules in this game, a row of its own in the menu, says what was changed and which council cards are in it. The Rules Lab opened from the end of a game is on the front screen.
 
 ## Known limits
 

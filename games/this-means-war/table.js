@@ -320,6 +320,8 @@ const ThisMeansWarTable = (() => {
   // ---------------- the pop-ups (each stays until it is closed) ----------------
   const close = (t, text) => big(t, text, { close: true }, 'gold');
   const wide = (t, kids) => ({ stay: true, look: 'wide', shade: 'wide', kids: kids.concat(close(t, 'Close')) });
+  // the menu's own rows, once the sides are chosen
+  const ownRows = t => { if (t.view.picking) return []; const { s, me } = look(t); return [{ text: 'Your faction’s cards', open: 'faction', arg: { id: s.fac[me], other: s.fac[1 - me] } }, { text: 'Your units', open: 'units' }]; };
   const sheets = {
     help: t => ({ stay: true, kids: [how(t)].concat(big(t, 'Got it', { close: true }, 'gold')) }),
     faction(t, { id, other }) {
@@ -338,11 +340,6 @@ const ThisMeansWarTable = (() => {
     fallen(t, p) {
       const { v, s } = look(t), list = v.fallen[p];
       return wide(t, [t.title(`${p === v.me ? 'Your' : nm(p) + "'s"} Fallen pile (${list.length})`, { style: { color: col(p) } }), t.text('Cards defeated or lost for good, face up for both players.', 'p'), list.length ? small(t, list, s.fac, 'hand mini') : t.row(t.text('Nothing has fallen yet.', 'small hint'), 'hand mini')]);
-    },
-    menu(t) {
-      if (t.view.picking) return { stay: true, kids: [t.title('Menu'), close(t, 'Back to the game')].concat(t.menu([big(t, 'Settings', { do: 'settings' }), 'engine', big(t, 'Main menu', { do: 'home' }, 'ghost')], 'big')) };
-      const { s, me } = look(t);
-      return { stay: true, kids: [t.title('Menu'), close(t, 'Back to the game')].concat(t.menu([big(t, "Your faction's cards", { open: 'faction', arg: { id: s.fac[me], other: s.fac[1 - me] } }), big(t, 'Your units', { open: 'units' }), big(t, 'Settings', { do: 'settings' }), 'engine', big(t, 'Main menu', { do: 'home' }, 'ghost')], 'big')) };
     },
   };
 
@@ -377,7 +374,7 @@ const ThisMeansWarTable = (() => {
   }
   return {
     buttons: { main: ['gold', 'go'], small: { tool: 'in the rows between the map and your hand, where a taller button would make the map smaller', mini: 'at the end of a line in the Campaign, beside the faction’s name' }, pieces: { popt: 'a card or a choice the rules ask for', idolcard: 'the Idol, or no Idol', ftile: 'a faction to pick' } },
-    css: typeof ThisMeansWarTheme === 'string' ? ThisMeansWarTheme : '', art, screen, sheets, cue, moves, drag, after, waits, rivals: { art: (t, who) => t.art('crest', [t.view.g.fac[sideOf(t.view, who.seat)]]), moods: true }, front: t => (t.v.pick ? pick : t.v.page === 'campaign' ? campaign : home)(t),
+    css: typeof ThisMeansWarTheme === 'string' ? ThisMeansWarTheme : '', art, screen, sheets, menu: { look: 'big', back: 'big gold', rows: ownRows }, cue, moves, drag, after, waits, rivals: { art: (t, who) => t.art('crest', [t.view.g.fac[sideOf(t.view, who.seat)]]), moods: true }, front: t => (t.v.pick ? pick : t.v.page === 'campaign' ? campaign : home)(t),
     vars: () => Object.assign({ page: 'home', pick: null, back: false, seen: null, revN: 0, outN: 0, announced: null, order: [], was: null }, CLEAR()),
     // against each other, each on their own device; the factions come next, each side its own
     versus: { start(t) { return { players: D.sides.map(x => ({ kind: 'human', name: x.name })), options: { mode: 'pass', net: true } }; } },

@@ -10,7 +10,7 @@ Patrick, January 1, 2027: these pages were "kind of overwhelming with the option
 2. **Everything about the computer players is in one box**: that you play them, how many, who or which level, how they play. It is gone when nobody plays against the computer.
 3. **The computer or people? comes first, always**, and the engine asks it (`who`). With people, the same box goes on to Pass and Play or Online. What fits the answer follows: levels only where computers play, how many of the players are people only at one screen. Then what kind of game it is, then the rest. A game that has only one of the answers doesn't ask. Sides and factions come after this page.
 4. **The five levels stand in one line, always**, on a phone too. Answers in a row are equally wide, and none is left over on a line of its own: 4 and 1 is wrong, 3 and 3 is right.
-5. **At most three boxes are open.** What hardly anybody changes (a timer, a handicap, the length of a match, reminders, rules to try) is under **More options**, folded, and its button says how things stand: "60 seconds · Handicap on".
+5. **At most three boxes are open.** What hardly anybody changes (a timer, a handicap, the length of a match, reminders, rules to try) is under **More options**, folded, and its button says how things stand: "60 seconds · Handicap on". **Never for one thing alone** (Patrick, January 2, 2027: "it doesn't make any sense to have that toggle when there's only one option in it"): that is a fourth box, open, and the engine sees to it.
 6. **Nothing that does not apply is shown**, not even greyed out.
 7. **Everything starts on a good answer**, so that Play works at once, and the last choice is kept.
 8. **One big Play, at the bottom.** With Online answered it says Play online, and makes the link. Choosing never starts a game; Play does.
@@ -44,16 +44,16 @@ return t.paged([t.head('Custom game'), t.setUp({
 
 | Game | Boxes | Under More options |
 |---|---|---|
-| Blockzilla | who, how many (each opponent's level opens on a touch), the board | how many games |
+| Blockzilla | who, how many (each opponent's level opens on a touch), the board, how many games | |
 | Flip Wizard | who you play | time, handicap |
 | GLADIATORS, Treasures of Time | who, how many, the computer players | |
 | Mountaineering, Zombie Force 2 | who with, how many | |
 | One More… | who you play: rival and style | |
-| Mini Roll & Writes | who you play, how long (Wizard Darts) | match, Teach me |
+| Mini Roll & Writes | who you play, how long (Wizard Darts), Teach me where it is alone | match, Teach me |
 | Triathlon (the computer or online) | who, rivals, races | circuit, decks, Teach me |
-| OMG Babies! | who, how many, the computer parents | rounds |
+| OMG Babies! | who, how many, the computer parents, rounds | |
 | Shadow Academy | who you duel, the wilds | |
 | Kingslayer (the computer or online) | who, houses, the computer houses | rules, Teach me |
-| Torn Treasure's Pass & Play (people only) | where, who plays, the board | reminders |
+| Torn Treasure's Pass & Play (people only) | where, who plays, the board, reminders | |
 
 Dig Dig BOOM!, Stackjack, Pokémon Roll! and Thrift Shop have nothing to group: they ask one thing, or nothing. This Means War! chooses factions, in a layout of its own, with its levels in one line.

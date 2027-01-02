@@ -7,9 +7,9 @@ const { ROOT } = require('./helpers'), { world } = require('./pages');
 
 // what may be see-through: pop-ups, which are closed again with the game behind them unchanged, and pieces that fill something smaller than the screen. Never a result
 const ALLOWED = {
-  'advanced-counting': { '.over': 'the shade behind the rules and the settings', '.drop': 'behind the menu' },
-  'dig-dig-boom': { '.zoom': 'one card, looked at closely', '.gmenu-back': 'behind the menu', '.mnote-back': 'a note on a Monster', '.ownedback': 'the cards you own', '.duelmenuback': 'behind the menu of two at one screen', '.tipcatch': 'catches the tap that closes a tip', '.bcrown': 'a piece: the Crown on a space' },
-  'fossil-frenzy': { '.backdrop': 'behind the menu', '.tipback': 'behind a tip' },
+  'advanced-counting': { '.over': 'the shade behind the rules and the settings' },
+  'dig-dig-boom': { '.zoom': 'one card, looked at closely', '.mnote-back': 'a note on a Monster', '.ownedback': 'the cards you own', '.tipcatch': 'catches the tap that closes a tip', '.bcrown': 'a piece: the Crown on a space' },
+  'fossil-frenzy': { '.backdrop': 'behind a pop-up', '.tipback': 'behind a tip' },
   'one-more': { '.flash': 'a bomb goes off: gone in under a second' },
   'pokemon-roll': { '.sheet': 'a question or a choice', '.oakov': 'Professor Oak talks', '.mark': 'a piece: the caught mark on a card' },
   'stackjack': { '.sheet': 'behind a pop-up' }, 'this-means-war': { '.sheet': 'a question in the middle of a war' },

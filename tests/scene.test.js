@@ -283,7 +283,7 @@ test('table layouts: a game by the clock: it waits behind the menu, what is pick
     tap(p, $('.handrow .hc')); assert.ok($('.hc.picked')); const n0 = left(); await later(2300); assert.ok(left() < n0, 'the others dig'); assert.ok($('.hc.picked'), 'what I picked stays picked'); assert.ok(+$('.secs').textContent < 90, 'the timer runs');
     touch([...p.d.querySelectorAll('.tile.down[data-n]')], [1, 2]); assert.equal(g().players[0].hand.length, 7, 'two fingers, two cards'); assert.ok($('.tile.gone'), 'they go up in smoke');
     $('.t-menu-btn').dispatchEvent(new p.w.Event('pointerdown', { bubbles: true })); tap(p, $('.t-menu-btn')); await later(900); const n1 = left(), s1 = $('.secs').textContent; assert.ok(!$('.tile.gone')); await later(1300); assert.equal(left(), n1, 'nobody digs behind the menu'); assert.equal($('.secs').textContent, s1);
-    tap(p, button(p, /^Back to the table/)); for (let k = 0; k < 30 && !(+$('.secs').textContent < +s1); k++) await later(200); assert.ok(+$('.secs').textContent < +s1, 'the timer runs on');
+    tap(p, button(p, /^Back to the game/)); for (let k = 0; k < 30 && !(+$('.secs').textContent < +s1); k++) await later(200); assert.ok(+$('.secs').textContent < +s1, 'the timer runs on');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

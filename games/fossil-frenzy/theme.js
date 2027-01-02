@@ -61,9 +61,6 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .t-film .lid { transform-box: fill-box; transform-origin: 100% 100%; }
 .t-film .plus { display: grid; place-items: center; font-weight: 900; font-size: 44px; color: #ffe27a; text-shadow: 0 3px 0 #7a4a08, 0 0 14px rgba(255,200,60,.9); }
 .backdrop { position: absolute; inset: 0; z-index: 4; background: rgba(0,0,0,.45); }
-.menu { position: absolute; z-index: 5; bottom: calc(env(safe-area-inset-bottom) + 100px); left: max(12px, env(safe-area-inset-left)); width: min(300px, calc(100% - 24px)); background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.55); }
-.menu .t-button { font-weight: 700; }
-.menu .mq { margin: 4px 6px 6px; line-height: 1.4; }
 .cell > .hex { stroke-width: 1.5; }
 .sand { fill: url(#gSand); stroke: #5e4527; stroke-width: 2.5; }
 .speck { fill: url(#pSpeck); pointer-events: none; }
@@ -233,7 +230,7 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .page:not(.home), .page.home { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M-10 230 Q60 140 130 200 T310 110' stroke='%23d6bd86' stroke-opacity='.10' stroke-width='3' stroke-dasharray='1 10'/%3E%3Cpath d='M-10 60 Q80 20 140 70 T310 40' stroke='%23d6bd86' stroke-opacity='.07' stroke-width='2' stroke-dasharray='1 8'/%3E%3Cpath d='M214 236 l20 20 m0 -20 l-20 20' stroke='%23b3261e' stroke-opacity='.12' stroke-width='5'/%3E%3C/g%3E%3C/svg%3E"), radial-gradient(ellipse at 50% -5%, rgba(214,189,134,.20), transparent 62%), radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.45), transparent 60%), var(--bg); }
 .h1, .logo, .tip .h2, .over-sheet .h1, .lv-name, .mode b, .big, .pill, .turncard .tc-who, .h1 { letter-spacing: .3px; }
 .sub, .h2 { color: #bfa77a; }
-.mode, .lvl, .hcard, .place, .menu, .tip, .who { background: linear-gradient(172deg, #f2e2b6 0%, var(--parch) 45%, var(--parch2) 100%); border: 2px solid var(--parch-line); color: var(--inkb); box-shadow: 0 5px 0 rgba(0,0,0,.42), 0 12px 22px rgba(0,0,0,.30), inset 0 0 0 3px rgba(255,248,222,.38), inset 0 0 22px rgba(120,84,32,.22); }
+.mode, .lvl, .hcard, .place, .t-menu-sheet, .tip, .who { background: linear-gradient(172deg, #f2e2b6 0%, var(--parch) 45%, var(--parch2) 100%); border: 2px solid var(--parch-line); color: var(--inkb); box-shadow: 0 5px 0 rgba(0,0,0,.42), 0 12px 22px rgba(0,0,0,.30), inset 0 0 0 3px rgba(255,248,222,.38), inset 0 0 22px rgba(120,84,32,.22); }
 .mode b, .lv-name, .place .pn, .place .total { color: var(--inkb); }
 .mode small, .lv-rank, .rowlab { color: var(--inkb2); }
 .mode:active, .lvl:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.42), inset 0 0 0 3px rgba(255,248,222,.38), inset 0 0 22px rgba(120,84,32,.22); }
@@ -288,9 +285,7 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .end.go { background: linear-gradient(180deg, #ffd978, #e8a02c); border-color: #ffe3a0; color: #2b1b10; box-shadow: 0 5px 0 #7a4a0e, 0 0 0 4px rgba(245,165,36,.25); }
 .turncard { background: radial-gradient(ellipse at 50% 40%, #3c2818, #1b130e); border-width: 4px; }
 .turncard .tc-who { text-shadow: 0 3px 0 rgba(0,0,0,.45); }
-.menu .t-button { background: rgba(59,36,16,.10); color: var(--inkb); border: 1.5px solid rgba(169,139,85,.55); font-family: var(--serif); }
-.menu .danger { background: linear-gradient(180deg, #d4402f, #a02418); color: #fff3d8; border-color: #e8806f; }
-.menu .mq { color: var(--inkb); }
+.t-menu > .t-button { font-weight: 800; font-family: var(--serif); } .t-menu > .primary { background: linear-gradient(180deg, #ffd978, #e8a02c 55%, #c9791a); border: 2px solid #b9791f; color: #2b1b10; } .t-menu > .t-button:not(.primary) { font-weight: 700; background: rgba(59,36,16,.10); color: var(--inkb); border: 1.5px solid rgba(169,139,85,.55); }
 .tip { border-width: 3px; border-color: var(--parch-line); }
 .tip .para { color: var(--inkb); }
 .tip .big { box-shadow: 0 4px 0 #7a4a0e; }

@@ -376,7 +376,7 @@ test('on the real page: Undo is in the menu, a first-time tip holds the dice, an
       assert.ok(await until(() => p.$('[data-key=pick0]'))); tap(p, p.$('.scr')); await later(60); assert.deepEqual(balls(), ids.map(() => false), 'none has been caught yet, and standing here to be chosen is not being caught');
       p.w.localStorage.setItem(K, JSON.stringify(Object.assign(JSON.parse(p.w.localStorage.getItem(K)), { [ids[0]]: 1 }))); tap(p, p.$('[data-key=pick0]')); await later(60); assert.deepEqual(balls(), ids.map((id, i) => i === 0)); assert.ok(!p.$('[data-key=pick0]').classList.contains('owned'), 'it can still be caught');
       const same = () => p.$('[data-key=pick0]').classList.contains('sel') && !p.$('[data-key=throw]').classList.contains('off') && !p.d.querySelector('.t-shade');
-      tap(p, p.$('[data-key=menu]')); await later(60); tap(p, button(p, /^Close$/)); await later(60); assert.ok(same(), 'after the menu');
+      tap(p, p.$('[data-key=menu]')); await later(60); tap(p, button(p, /^Back to the game$/)); await later(60); assert.ok(same(), 'after the menu');
       tap(p, p.$('[data-key=menu]')); await later(60); tap(p, p.$('[data-key=dex]')); await later(60); assert.ok(p.d.querySelector('.dexbox')); tap(p, p.d.querySelector('.dexbox')); await later(60); tap(p, button(p, /^Done$/)); await later(900); assert.ok(same(), 'after the Pokédex'); assert.deepEqual(p.errors, []);
     } finally { p.close(); }
   });

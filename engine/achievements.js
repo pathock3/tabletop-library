@@ -206,6 +206,8 @@
       + `<path d="M32 3l7 5 8.5-1 3.5 8 8 3.5-1 8.5 5 7-5 7 1 8.5-8 3.5-3.5 8-8.5-1-7 5-7-5-8.5 1-3.5-8-8-3.5 1-8.5-5-7 5-7-1-8.5 8-3.5 3.5-8 8.5 1z" transform="translate(0 -2)" fill="url(#${g})" stroke="${rim}" stroke-width="2"/>`
       + `<circle cx="32" cy="32" r="18.5" fill="none" stroke="${rim}" stroke-width="2" opacity=".7"/><path d="M32 19l4 8.6 9.4 1.2-6.9 6.5 1.8 9.3L32 40l-8.3 4.6 1.8-9.3-6.9-6.5 9.4-1.2z" fill="${!on ? '#6d6878' : tier === 'platinum' ? '#ffd968' : '#fff'}" stroke="${rim}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
   }
+  // the same medal as a picture's address: beside Achievements in every game's menu, the one row there with a picture (spec/menu.md)
+  const icon = 'data:image/svg+xml,' + encodeURIComponent(medal('gold', true).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   const css = `.tla-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
 .tla-tier { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 2px 8px; font-size: 20px; font-weight: 800; } .tla-tier span { font-size: 16px; font-weight: 700; opacity: .75; font-variant-numeric: tabular-nums; }
 .tla-goal { display: flex; align-items: center; gap: 14px; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.06); text-align: left; } .tla-goal > svg { flex: none; width: 50px; height: 50px; } .tla-goal > div { flex: 1; min-width: 0; }
@@ -228,5 +230,5 @@
     const top = (el.querySelector('.tla-top') || {}).offsetHeight || 0; el.scrollTop = Math.max(0, one.offsetTop - top - Math.max(0, (el.clientHeight - top - one.offsetHeight) / 2));          // (in the middle of what is free under the heading)
   }
 
-  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, settled, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, against, ladder, watching, watch, LATER, library, medal, cards, page, mark, css, TIERS, KINDS, NAMES, WORDS };
+  TL.achievements = { define, none, list, count, tier: tierOf, has, any, counts, earn, check, before, settled, catchUp, lost, told, lostWords, and, stop, giveUp, beat, beatHard, against, ladder, watching, watch, LATER, library, medal, icon, cards, page, mark, css, TIERS, KINDS, NAMES, WORDS };
 })(typeof window !== 'undefined' ? window : globalThis);

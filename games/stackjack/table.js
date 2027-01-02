@@ -223,7 +223,7 @@ const StackjackTable = (() => {
         use ? big(t, 'Use ' + d.name, { tap: 'act ' + use.id, shut: true }, 'gold') : null, close(t, 'Close', 'ghost')] };
     },
   };
-  const menu = t => [close(t, 'Back to the game', 'gold')].concat(t.menu(['engine', big(t, 'Settings', { do: 'settings' }), big(t, 'Main menu', { do: 'home' }, 'ghost')], 'big'));
+  const menu = { look: 'big', back: 'big gold' };
 
   // the first-time tips, the most important first
   function tip(t) {

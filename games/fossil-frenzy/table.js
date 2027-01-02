@@ -286,8 +286,7 @@ const TornTreasureTable = (() => {
     ], 'sheet over-sheet'), { look: 'page over', key: 'over' });
   }
 
-  // ---------------- pop-ups: the menu, a reminder, Tiles, How to play ----------------
-  const menu = t => ({ shade: 'backdrop', look: 'menu', kids: t.menu([t.button('Settings', { do: 'settings', shut: true }), 'engine', t.button('Main menu', { do: 'home' })]) });
+  // ---------------- pop-ups: a reminder, Tiles, How to play ----------------
   function tip(t, q) {
     const c = D.coach[q.id], fill = s => s.replace(/\{value\}/g, gemValue(t.view)), g = read(t.view), sets = g.players[g.cur].sets.map((x, n) => ({ x, n })).sort((a, b) => b.x.value - a.x.value || a.n - b.n);
     return { shade: 'tipback', look: 'tip', stay: true, by: q.id === 'match' && sets.length ? setKey(g.cur, sets[0].x) : undefined, kids: [t.text(c.title, 'h2'), q.picture ? t.art('gems', gemValue(t.view)) : null, t.text(fill(q.picture ? c.short : c.body), 'para'),
@@ -351,8 +350,8 @@ const TornTreasureTable = (() => {
             Array.from({ length: p.n }, (_, i) => t.row([t.box(null, { look: 'dot', style: { background: COLORS[i] } }), t.field(p.names[i], (t, x) => { p.names[i] = x.slice(0, 14); kept(t); }, { max: 14, label: 'Name of player ' + (i + 1), key: 'name-' + i })], 'seatrow'))] },
           { ask: 'Board size', kids: t.pick(size.id, D.passBoards.map(b => [b.id, b.name, { note: tilesIn(LV[levelAt(b.level)]) + ' tiles' }]), id => to('size', id), { name: 'size' }),
             note: `${p.size ? 'The size you chose.' : `Picked for ${p.n} players.`} Bigger boards have more tiles to remember${big.tokens.some(x => x.gem) ? ', and gem maps' : ' (and no gem maps)'}.` },
+          { ask: 'Rules reminders', kids: t.pick(p.reminders, [[true, 'On'], [false, 'Off']], on => to('reminders', on), { small: true, name: 'reminders' }), note: 'A short note the first time a match or a gem comes up. Turn it off once everyone knows the rules.' },
         ],
-        more: { now: ['Rules reminders ' + (p.reminders ? 'on' : 'off')], asks: [{ ask: 'Rules reminders', kids: t.pick(p.reminders, [[true, 'On'], [false, 'Off']], on => to('reminders', on), { small: true, name: 'reminders' }), note: 'A short note the first time a match or a gem comes up. Turn it off once everyone knows the rules.' }] },
         play: dealt, word: 'Deal the tiles', look: 'big',
       })]; };
     const P = { campaign: opponents, pass: passing, resume }[t.v.page];
@@ -363,7 +362,7 @@ const TornTreasureTable = (() => {
     who: { here: true, online: true },
     versus: { now: true, start: dealt },          // (Play online: a friend takes a seat, in the game as it is set up)
     buttons: { main: ['primary', 'resume', 'end', 'resultsbtn'], pieces: { turncard: 'whose turn it is, over the whole board', setbtn: 'a map on the table', lvl: 'a level of the Campaign, with its board and its best games', 'tiles-btn': 'beside the menu button, and exactly as it' } },
-    css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { menu, tip, tiles, help }, rivals: { art: portrait, clear: ['chip', 'legend', 'q', 'end'], look: 'who', shade: 'backdrop' }, tips: false, autoMoves: false, hints: 'look-',
+    css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { tip, tiles, help }, menu: { back: 'primary' }, rivals: { art: portrait, clear: ['chip', 'legend', 'q', 'end'], look: 'who', shade: 'backdrop' }, tips: false, autoMoves: false, hints: 'look-',
     line: t => { const g = read(t.view); return [event(t, g), hint(t, g)]; },          // (the words above the board, for the tests)
     back: '#9a5f18',
     won: t => { if (!t.ending || !t.v.seen) return null; const g = read(t.view), o = outcome(t, g), W = (t.ending.result || g.v.result).winners; return { key: 'end', lost: !!o && !o.won, words: o ? (o.completed ? 'Campaign complete!' : 'You win!') : W.length > 1 ? 'A shared win!' : (/^you$/i.test(name(t, W[0])) ? 'You win!' : name(t, W[0]) + ' wins!'), note: o && o.opened ? `${Cap(o.opened)} unlocked` : undefined }; },

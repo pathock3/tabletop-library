@@ -18,7 +18,6 @@ Everything you see and tap: the fan of cards on the main menu, the High Scores w
 
 - The main menu (below).
 - The engine keeps the round: Undo, online play (play together, or let someone watch) and the round saved after every move.
-- The game menu also has the engine's rows: Play with others, Report a problem.
 
 ## Known limits
 
@@ -41,7 +40,7 @@ Everything you see and tap: the fan of cards on the main menu, the High Scores w
 
 ## A phone on its side (Claude's overnight review, December 31, 2026)
 
-- The menu lies in two columns there: in one, Report a problem hung off the bottom of the screen, even scrolled. Checked at that size: the main menu, How to play, Settings, Choose a level, High scores and practice at levels C and M, to the results.
+- Checked at that size: the main menu, How to play, Settings, Choose a level, High scores and practice at levels C and M, to the results.
 
 ## Bugs found in the original game
 
