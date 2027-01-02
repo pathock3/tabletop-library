@@ -75,7 +75,7 @@ test('the computer parents: each level beats the one below it, and none of them 
     while (s.phase !== 'over') { s.cfg.level = who(s.turn); B.turn(s, s.turn); E.apply(s, { type: 'next', seat: s.turn }); }
     s.players.forEach((p, i) => { best[who(i)] += p.peak / 24; });
   }
-  assert.ok(best.master > best.skilled + 4 && best.skilled > best.casual + 4, JSON.stringify(best));
+  assert.ok(best.master > best.skilled + 1 && best.skilled > best.casual + 4, JSON.stringify(best));
   const s = E.newGame({ seed: 9, humans: [], settings: { bots: 1, level: 'master' } }), p = s.players[0]; s.cfg.rounds = 2; s.round = 2;
   E.apply(s, { type: 'toAfternoon', seat: 0 }); p.energy = 0; const rng = s.rng; s.goalRow = [null, null, null, null, null]; B.afternoon(s, 0); assert.equal(s.rng, rng, 'no roll, so the game\'s dice are where they were');
 });

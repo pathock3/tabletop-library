@@ -29,7 +29,7 @@ The single-file games it grew out of are gone and must not come back (Patrick, D
 | Add a game | `.claude/skills/add-game/SKILL.md` |
 | Add or change an engine part, a component or a setting | `.claude/skills/extend-engine/SKILL.md` |
 | Change a game's rules, numbers, cards or computer players | `.claude/skills/change-game-rules/SKILL.md`, and the game's `NOTES.md` |
-| Computer players, their levels, a campaign of rivals | `spec/rivals.md` |
+| Computer players, their levels, a campaign of rivals | `spec/levels.md`, `spec/rivals.md` |
 | Anything a player sees or taps | `docs/OWNER-PREFERENCES.md` |
 | Draw or change a box on the shelf | `docs/box-art.md` |
 | Export a game to Tabletop Simulator | `.claude/skills/export-to-tts/SKILL.md` |

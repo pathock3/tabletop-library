@@ -38,13 +38,13 @@ const GAME_DATA = {
   names: ['Maya', 'Theo', 'Priya', 'Jonas', 'Alma', 'Ravi', 'Lena'],
   settings: { bots: 3, rounds: 7, level: 'skilled', people: 1 },          // bots: everybody but you; people: how many of the players sit at this screen, you among them
   limits: { bots: [1, 7], rounds: [3, 20], people: [1, 4] },
-  // The computer parents. babies: how many at home they go for; rerolls: at most so many an afternoon; reserve: Energy they keep;
-  // buys: at most so many Goals a day. weighs: how often (1: always) a Goal is bought only when it beats what its dice would do anyway.
-  // tries: before a reroll they try each set of dice worth keeping this many times in their heads (rng of their own, never the game's).
-  // By the library's levels (engine/modules/rivals.js: their names stand there): one player, the best there is here on the top one.
-  ai: { levels: {
-    casual:  { babies: 1, rerolls: 0, reserve: 1, buys: 1 },
-    skilled: { babies: 2, rerolls: 1, reserve: 1, buys: 2, weighs: .5 },
-    master:  { babies: 3, rerolls: 3, reserve: 0, buys: 9, weighs: 1, tries: 12 },
-  }, beginner: { babies: 2, rerolls: 1, reserve: 1, buys: 2, weighs: .5 } },          // like somebody's first game, for the measure of how hard each level is (node tools/balance.js omg-babies --climb)
+  // The computer parents: one player, who makes mistakes (Patrick, January 2, 2027), by the library's levels (engine/modules/rivals.js: their names stand there).
+  // feel: how often it goes by feel in place of thinking: it rerolls whatever is not the kind it has most of, sends babies to daycare over a lot of Poop (and loses their dice), and is as careful on the last day as on any other.
+  // hasty: how often it buys the Goal with the most Joy on it, though the dice it pays with would have been worth more. babies: how many at home it dares to go for (2.5: two one day, three another);
+  // rerolls: at most so many an afternoon; reserve: Energy it keeps back; buys: at most so many Goals a day. tries: when it thinks, it tries each set of dice worth keeping this many times in its head (never with the game's dice).
+  ai: { tries: 12, levels: {
+    casual:  { babies: 1, rerolls: 0, reserve: 1, buys: 1, feel: 1, hasty: 1 },
+    skilled: { babies: 2, rerolls: 1, reserve: 1, buys: 2, feel: 1, hasty: .5 },
+    master:  { babies: 3, rerolls: 3, reserve: 0, buys: 9, feel: .45, hasty: .4 },          // (0 and 0 is the best player there is here: a good player wins 4 games in 100 against three of them, and now 13)
+  }, beginner: { babies: 2, rerolls: 1, reserve: 1, buys: 2, feel: 1, hasty: .5 } },          // like somebody's first game, for the measure of how hard each level is (node tools/balance.js omg-babies --climb)
 };

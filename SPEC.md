@@ -13,7 +13,8 @@ The index to the engine's description. It says what is true now, not how it got 
 | 3.5 | several screens as places on one table (the camera), pieces that glide, bubbles | `spec/camera.md` |
 | 3.5b | touch saves, Settings, Reset game data, profiles or syncing | `spec/saves-and-settings.md` |
 | 3.5c | give a game achievements, or touch how they or the boxes look | `spec/achievements.md` |
-| 3.5d | touch computer players, their levels, rivals or a campaign of them | `spec/rivals.md` |
+| 3.5d | touch rivals, their card, what they say or a campaign of them | `spec/rivals.md` |
+| 3.5d | write computer players, tune their levels, or measure how hard they are | `spec/levels.md` |
 | 3.5e | touch a Custom game, New game or Pass & Play page | `spec/setup-page.md` |
 | 3.5f | write or change a game's How to play | `spec/how-to-play.md` |
 | 3.5g | decide what a tap does to an animation or a rival's turn: skip or speed up | `spec/taps.md` |

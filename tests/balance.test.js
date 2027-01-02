@@ -31,3 +31,8 @@ test('fairness tool: the command says who can\u2019t be tested, and refuses a na
 test('fairness tool: for a game with a score it counts how often whoever was ahead early went on to win', () => {
   const r = plan('shadow-academy').run({ games: 24, levels: ['easy', 'medium'] }); assert.ok([r.early.quarter, r.early.half].every(x => x >= 0 && x <= 100)); assert.match(r.text, /ahead a quarter of the way in won [\d.]+% of the time, and half way [\d.]+%/);
 });
+
+test('the ladder: every level against the one below it, and a level that is out of order is found', () => {
+  const p = plan('flip-wizard'), D = p.get('GAME_DATA'), r = p.ladder({ games: 400 }); assert.ok(r.ok, r.text); assert.deepEqual(r.rows.map(x => x.is), Array(4).fill('better')); assert.match(r.text, /Skilled beats Capable/);
+  D.dials.capable.knows = .5; const bad = p.ladder({ games: 400, levels: ['capable', 'skilled'] }); assert.ok(!bad.ok); assert.match(bad.text, /Skilled LOSES TO Capable/);
+});

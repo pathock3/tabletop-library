@@ -17,7 +17,7 @@ const GAME_DATA = {
   damage: { sword: 1, fireball: 1, shield: 1 }, heal: 2,          // for each one that is left over
   // The campaign (Patrick, December 31, 2026): five wizards, one after another; beat one outright to meet the next.
   // An id never changes: it is in people's progress. level: which of the library's five it is (engine/modules/rivals.js: their names
-  // stand there); ai: how well it plays, in a custom game too: how much of the grid it remembers (knows) and how much of it wrongly (wrong).
+  // stand there); ai: how well it plays there: how much of the grid it remembers (knows) and how much of it wrongly (wrong); a custom game goes by `dials` below.
   // grid: so many rows and columns; secs: to memorise them; health: what both start with, so that a small grid is a short game and the last one is not a long one
   campaign: [
     { id: 'apprentice', name: 'Fizzle', what: 'Forgets nearly everything', level: 'casual', grid: 3, secs: 30, health: 10, ai: { knows: .3, wrong: .15 },
@@ -28,9 +28,13 @@ const GAME_DATA = {
       says: { score: ['Have at you!', 'Stand your ground!'], lose: ['Only a scratch.', 'Is that all?'], yours: 'Well struck.', win: 'A good duel. Again?', beaten: 'I yield. This once.' } },
     { id: 'sage', name: 'Orla', what: 'Remembers most of it', level: 'expert', grid: 5, secs: 60, health: 36, ai: { knows: .47, wrong: .06 },
       says: { score: ['I remember that one well.', 'As it was written.'], lose: ['Hm. That one slipped my mind.', 'I had almost remembered.'], yours: 'You were paying attention.', win: 'My memory serves me well.', beaten: 'I will remember this day.' } },
-    { id: 'archmage', name: 'The Archmage', what: 'Hardly forgets a card', level: 'master', grid: 5, secs: 60, health: 25, ai: { knows: .7, wrong: .03 },
+    { id: 'archmage', name: 'The Archmage', what: 'Hardly forgets a card', level: 'master', grid: 5, secs: 60, health: 25, ai: { knows: .56, wrong: .04 },
       says: { score: ['Child’s play.', 'The old magic holds.'], lose: ['Impressive.', 'You surprise me.'], yours: 'A fair spell.', win: 'Study harder, young one.', beaten: 'The hat may be yours one day.' } },
   ],
+  // How well each level plays in a custom game, on the full grid: the same one player, who forgets (knows: the share of the grid that stays in its head) and mixes up (wrong: the share it thinks is another symbol).
+  // Each level remembers more and mixes up less than the one below it, so it always plays better. The campaign's wizards have numbers of their own (`ai` above), because their grids differ.
+  // Somebody who remembered every card could never be beaten, so the top level forgets too.
+  dials: { casual: { knows: .3, wrong: .15 }, capable: { knows: .37, wrong: .11 }, skilled: { knows: .44, wrong: .08 }, expert: { knows: .51, wrong: .05 }, master: { knows: .55, wrong: .04 } },
   // what the wizards say (`says` above; drafts of January 1, 2027, for Patrick to change): after a battle that one of them won by this much health, or lost by this much
   talk: { won: 2, lost: 3 },
   beginner: { cards: 10, wrong: .04 },          // somebody's first games, for `node tools/balance.js flip-wizard --climb`: ten cards of any grid stay in their head
