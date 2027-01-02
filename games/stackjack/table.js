@@ -166,7 +166,7 @@ const StackjackTable = (() => {
   }
   function screen(t) {
     const s = game(t); if (s.phase === 'over') return over(t, s);
-    return t.screen([t.bar([t.text(goal(t, s), 'rnd'), t.menuButton('chip')], 'topbar'),
+    return t.screen([t.bar([t.menuButton(), t.text(goal(t, s), 'rnd')], 'topbar'),
       s.phase === 'draft' ? draft(t, s) : s.phase === 'results' ? results(t, s) : table(t, s), question(t, s)], 'game');
   }
 

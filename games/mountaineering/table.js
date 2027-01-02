@@ -83,7 +83,7 @@ const MountaineeringTable = (() => {
   function screen(t) {
     const v = t.view, who = v.last && !landed(t, v.last) ? v.last.seat : v.turn, tired = worn(t), down = E.map(v)[E.back(v, place(t, who), true)].camp;
     return t.screen([
-      t.bar([t.menuButton('menu'), t.title(v.winner !== null && landed(t, v.last) ? E.goal(v) ? E.goal(v) + '!' : 'The summit!' : alone(v) ? `Turn ${v.turns[0] + (v.winner === null && !(v.last && v.last.fell !== undefined && !landed(t, v.last)) ? 1 : 0)}${best(t) ? ' · best ' + best(t) : ''}` : you(t.names[who]) ? 'Your turn' : t.names[who], { look: 'say', note: tired ? `😓 Once more: fall to ${down}` : 'Rested' }), t.box(null, 'gap')]),
+      t.bar([t.menuButton(), t.title(v.winner !== null && landed(t, v.last) ? E.goal(v) ? E.goal(v) + '!' : 'The summit!' : alone(v) ? `Turn ${v.turns[0] + (v.winner === null && !(v.last && v.last.fell !== undefined && !landed(t, v.last)) ? 1 : 0)}${best(t) ? ' · best ' + best(t) : ''}` : you(t.names[who]) ? 'Your turn' : t.names[who], { look: 'say', note: tired ? `😓 Once more: fall to ${down}` : 'Rested' }), t.box(null, 'gap')]),
       t.box([mountain(t), weather(t)], 'halves'),
       v.seats > 1 ? t.row(t.names.slice(0, v.seats).map((n, i) => t.row([t.token(String(i + 1), { look: 'dot', style: { '--c': colour(i) } }), t.face(i, 'who-is'), t.text(n, 'who')], Object.assign({ look: cls('seat', i === who ? 'turn' : '') }, t.opponent(i) ? { open: 'rival', arg: i } : {}))), cls('seats', v.seats >= D.crowd ? 'many' : '')) : null,
     ], { look: 'play' });

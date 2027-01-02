@@ -1,5 +1,6 @@
 # Changelog
 
+- **One menu button everywhere (Patrick, Jan 1).** Three bars with the word Menu under them, in the same shape, size and corner (top left) in every game and in the library, in each game's own colours.
 - **An achievement is told on one device only (Patrick, Jan 1).** With Sync saves on, what you earned on another device counts on this one without an alert, and so does the notice about a box that lost its gold.
 - **One More…: a new card back (Patrick, Jan 1).** The name of the game, with two gems and a bomb as its three dots. It is on the deck, in How to play and on the physical cards. The orange dot is gone, also from the small gem beside the cards left.
 - **Every game: an achievement is an alert at the top (Patrick, Jan 1).** It goes away by itself after four seconds, also when you win, and no bar stays at the bottom. Several at once stand under each other. A tap still opens that achievement.

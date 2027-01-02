@@ -1,6 +1,7 @@
 /* Blockzilla: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const BlockzillaTheme = String.raw`
+.t-root { --menu-fill: #342d72; --menu-ink: #f5f2ff; --menu-line: #6a61b8; }
 .t-root { --night: #100e24; --line: #6a61b8; --gold: #ffd45e; --ink: #17142e; color: #f5f2ff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, "Segoe UI", Roboto, sans-serif; background: radial-gradient(ellipse 90% 60% at 50% 30%, #2f2870 0%, #1a1640 55%, #100e24 100%); }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 .t-button { min-height: 54px; padding: 6px 20px; border-radius: 14px; font-size: 19px; font-weight: 800; color: #f5f2ff; background: #342d72; border: 2px solid var(--line); display: inline-flex; align-items: center; justify-content: center; text-align: center; line-height: 1.15; }

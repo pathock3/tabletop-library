@@ -64,7 +64,7 @@ const FlipWizardTable = (() => {
   }
   function screen(t) {
     const v = t.view, wide = t.W > t.H * 1.1, two = face(t), busy = v.phase === 'memorise' || v.phase === 'flip';
-    const top = t.bar([t.menuButton('menu'), health(t, t.me), health(t, other(t))]);
+    const top = t.bar([t.menuButton(), health(t, t.me), health(t, other(t))]);
     if (v.phase === 'ready') return t.screen([top, t.col([t.title('Ready?', 'big'), t.text(`You have ${v.cfg.secs} seconds to memorise ${E.size(v) ** 2} cards.`, 'status'), t.button(v.ready[t.me] ? `Waiting for ${t.names[other(t)]}…` : 'Deal the cards', { look: 'go main', tap: 'ready', off: v.ready[t.me] })], 'middle')], 'play');
     if (!busy) return t.screen(wide ? [t.row([grid(t, t.me), t.col([top, battle(t)], 'beside')], 'across')] : [top, two && t.H < 560 ? null : grid(t, t.me), battle(t)], 'play' + (wide ? ' wide' : ''));
     const info = [v.phase === 'flip' ? pairs(t) : null, v.phase === 'memorise' ? clock(t) : null, status(t), two ? null : grid(t, other(t), true), action(t)];

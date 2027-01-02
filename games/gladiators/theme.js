@@ -1,6 +1,7 @@
 /* GLADIATORS (but monsters): the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where; the auction's own sizes are in
    engine/scene-house.js). Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const GladiatorsTheme = String.raw`
+.t-root { --menu-fill: #7a2b1a; --menu-ink: #fff4dc; --menu-line: #b98a3e; }
 .t-root { --panel: #2c0f0bD9; --line: #b98a3e; --gold: #ffcf5c; --ink: #2a1608; color: #fff4dc; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; background: radial-gradient(ellipse 90% 60% at 50% 32%, #9a3a24 0%, #641d14 48%, #2c0c0a 100%); }
 .t-title { font-family: "Trajan Pro", "Iowan Old Style", Georgia, serif; font-weight: 900; }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }

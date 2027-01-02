@@ -41,7 +41,7 @@ const BlockzillaTable = (() => {
   function screen(t) {
     const v = t.view, mine = t.mine.includes(v.turn), games = v.cfg.wins > 1 ? `Game ${v.game} · first to ${v.cfg.wins}` : undefined;
     return t.screen([
-      t.bar([t.menuButton('menu'), t.title(v.phase !== 'play' ? 'Game over' : mine ? (t.names[v.turn] === 'You' || t.own >= 0 ? '' : t.names[v.turn] + ': ') + `Place ${v.more}` : `${t.names[v.turn]} is thinking…`, { look: 'say', note: games }), t.box(null, 'gap')]),
+      t.bar([t.menuButton(), t.title(v.phase !== 'play' ? 'Game over' : mine ? (t.names[v.turn] === 'You' || t.own >= 0 ? '' : t.names[v.turn] + ': ') + `Place ${v.more}` : `${t.names[v.turn]} is thinking…`, { look: 'say', note: games }), t.box(null, 'gap')]),
       t.grid([...Array(v.seats).keys()].map(i => seat(t, i)), 'seats n' + v.seats),
       board(t),
       v.phase === 'play' ? null : ending(t),

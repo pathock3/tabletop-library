@@ -1,6 +1,7 @@
 /* Flip Wizard: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const FlipWizardTheme = String.raw`
+.t-root { --menu-fill: #3a2a7a; --menu-ink: #f7f2ff; --menu-line: #8f6cf0; }
 .t-root { --gold: #ffd45e; --line: #8f6cf0; --ink: #1a1330; color: #f7f2ff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; background: radial-gradient(ellipse 100% 60% at 50% 20%, #4a3390 0%, #261a52 50%, #120c28 100%); }
 .t-title { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-weight: 900; }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }

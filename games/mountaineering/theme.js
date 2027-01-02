@@ -1,6 +1,7 @@
 /* Mountaineering: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const MountaineeringTheme = String.raw`
+.t-root { --menu-fill: #27507f; --menu-ink: #f2f7ff; --menu-line: #6f93bd; }
 .t-root { --gold: #ffd45e; --line: #6f93bd; --ink: #0e2036; color: #f2f7ff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, "Segoe UI", Roboto, sans-serif; background: linear-gradient(#1c3c66, #0e2036 70%); }
 .t-screen { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 .t-button { min-height: 54px; padding: 6px 20px; border-radius: 14px; font-size: 19px; font-weight: 800; color: #f2f7ff; background: #27507f; border: 2px solid var(--line); display: inline-flex; align-items: center; justify-content: center; text-align: center; line-height: 1.15; }

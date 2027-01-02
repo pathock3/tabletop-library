@@ -673,17 +673,17 @@ const DigDigBoomTable = (() => {
   function seatView(t, i) {
     const x = seat(t, i), { S, run } = x; x.over = []; if ((run || (x.play && x.panel === 'dig')) && !t.v.best) tell(x);
     const body = t.front && FRONT[x.panel] ? FRONT[x.panel](t) : x.panel === 'board' ? boardPanel(x) : x.panel === 'done' ? donePanel(x) : x.panel === 'prep' ? prepPanel(x) : digPanel(x);
-    const pause = t.menuButton('chip pausebtn', tap(x, 'menu')), bare = t.front ? x.panel !== 'dig' : x.panel === 'done';
-    const bar = bare ? null : x.both ? null : x.panel === 'dig' ? box('pbar', [run ? box('lb', strip(x, run, x.st), Object.assign({ label: 'Leaderboard' }, tap(x, 'lbopen'))) : box('pgrow'), pause]) : box('pbar slim', pause);
+    const pause = t.menuButton(tap(x, 'menu')), bare = t.front ? x.panel !== 'dig' : x.panel === 'done';
+    const bar = bare ? null : x.both ? null : x.panel === 'dig' ? box('pbar', [pause, run ? box('lb', strip(x, run, x.st), Object.assign({ label: 'Leaderboard' }, tap(x, 'lbopen'))) : box('pgrow')]) : box('pbar slim', pause);
     const play = box('play' + (x.K < 1 ? ' scaled' : '') + (x.panel === 'dig' ? ' digging' : ''), [bar, body, x.over, popups(x), x.both && box('duelname', [box('dot', null, { style: { background: colourOf(x).color } }), colourOf(x).name])],
       { key: x.key('seat'), style: { width: px(x.w / x.K), height: px(x.h / x.K), transform: x.K < 1 ? `scale(${x.K})` : undefined, '--k': x.K, '--vh': px(x.vh / 100), '--vw': px(x.vw / 100) } });
     return box('camera', play, { key: x.key('view') });
   }
   function screen(t) {
     const list = here(t); if (!gameOf(t.view)) return null; if (list.length < 2) return seatView(t, list[0]);
-    const m = gameOf(t.view), side = aside(t), full = m.stage === 'dig', pause = t.menuButton('chip pausebtn', { run: t => { t.v.menu = true; t.v.sure = false; } }), room = (i, look) => { const q = t.measure('room' + i) || { w: t.W, h: t.H / 2 - 30 }; return box('seatbox ' + look, box('duelseat', seatView(t, i), side ? { style: { width: px(q.h), height: px(q.w) } } : {}), { key: 'room' + i }); };
+    const m = gameOf(t.view), side = aside(t), full = m.stage === 'dig', pause = t.menuButton({ run: t => { t.v.menu = true; t.v.sure = false; } }), room = (i, look) => { const q = t.measure('room' + i) || { w: t.W, h: t.H / 2 - 30 }; return box('seatbox ' + look, box('duelseat', seatView(t, i), side ? { style: { width: px(q.h), height: px(q.w) } } : {}), { key: 'room' + i }); };
     const shows = m.runs.p1, close = { run: t => { t.v.menu = false; } };
-    return box('duel' + (side ? ' side' : ''), [room(1, 'top'), box('duelband ' + (full ? 'full' : 'slim'), box('pbar' + (full ? '' : ' mid'), [full && box('lb', strip({ t, m }, Object.assign({}, shows, { me: '' }), null), { label: 'Leaderboard' }), pause], side ? { style: { width: px(t.H - 16) } } : {})), room(0, 'bottom'),
+    return box('duel' + (side ? ' side' : ''), [room(1, 'top'), box('duelband ' + (full ? 'full' : 'slim'), box('pbar' + (full ? '' : ' mid'), [pause, full && box('lb', strip({ t, m }, Object.assign({}, shows, { me: '' }), null), { label: 'Leaderboard' })], side ? { style: { width: px(t.H - 16) } } : {})), room(0, 'bottom'),
       t.v.roll && box('duelroll', [rolls('escape', 'escape' + t.v.roll.key, t.v.roll.n), box('rolltxt', ['Escape Bonus: ', b(t.still() || t.rolled('escape' + t.v.roll.key) ? String(t.v.roll.n) : '…', 'in'), (t.v.roll.n === 1 ? ' gem' : ' gems') + ' for everyone who banked'])], { key: 'duelroll' }),
       t.v.menu && [box('duelmenuback', null, Object.assign({ key: 'duelmenuback' }, close)), box('duelmenu', [btn('', 'Back to the game', close), t.menu([].concat(full && here(t).map(i => seat(t, i)).map(x => btn('', `Undo: ${colourOf(x).name}`, { key: x.key('undo'), off: !undoReady(x), run: t => { t.v.menu = false; act(t, x.i, 'undo', {}); } })), btn('', 'Settings', { do: 'settings' }), t.menuRows(['engine'], '').map(q => Object.assign(q, { also: t => { t.v.menu = false; } })), { is: 'button', text: 'Main menu', key: 'leave', confirm: 'Tap again to leave the game', do: 'home', also: t => { t.v.menu = false; } }).filter(Boolean)), small('Your game is kept: Continue brings you back.')], { key: 'duelmenu' })]]);
   }

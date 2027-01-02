@@ -23,7 +23,7 @@
   document.head.appendChild(css);
 
   var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tlp-btn'; btn.setAttribute('aria-haspopup', 'dialog');
-  bar.insertBefore(btn, bar.firstChild);
+  bar.appendChild(btn);          // (☰ is first: offline/menu.js)
   var face = function (n) { return '<span class="tlp-face" aria-hidden="true">' + esc((Array.from(n)[0] || '?').toUpperCase()) + '</span>'; };
   var back = null, view = null, from = null;          // view: { is: 'list' | 'name' | 'delete', id, why }
   function chip() { dispatchEvent(new Event('tl-profile')); var n = P.name(); btn.innerHTML = face(n) + '<span>' + esc(n) + '</span>'; btn.setAttribute('aria-label', 'Playing as ' + n + '. Change or add profiles'); }

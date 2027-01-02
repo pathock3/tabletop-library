@@ -1,6 +1,7 @@
 /* OMG Babies!: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const OmgBabiesTheme = String.raw`
+.t-root { --menu-fill: #ffffff; --menu-ink: #4a2f5a; --menu-line: #4a2f5a; }
 .t-root { --ink: #4a2f5a; --pink: #ff8fb8; --pink-d: #e0589f; --sky: #8ad4f0; --sun: #ffd23f; --mint: #8fe3c0; --cream: #fff8ec;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; --serif: "Avenir Next Rounded", "Marker Felt", "Trebuchet MS", system-ui, sans-serif;
   color: var(--ink); font-family: var(--sans);
@@ -28,7 +29,7 @@ const OmgBabiesTheme = String.raw`
 
 /* the table */
 .t-bar { width: 100%; display: flex; gap: 8px; align-items: center; flex: none; max-width: 860px; }
-.t-button.menu { border-radius: 30%; font-weight: 400; box-shadow: 0 4px 0 var(--ink); } .t-button.menu:active { transform: none; box-shadow: 0 4px 0 var(--ink); }
+
 .t-title.round { flex: 1; text-align: center; font-size: 22px; font-weight: 900; line-height: 1.1; } .t-title.round small { display: block; font-size: 14px; font-weight: 800; opacity: .8; font-family: var(--sans); }
 .t-score { background: var(--sun); border: 3px solid var(--ink); border-radius: 16px; padding: 4px 12px; text-align: center; font-weight: 900; line-height: 1.05; box-shadow: 0 4px 0 var(--ink); } .t-score b { font-size: 26px; display: block; font-family: var(--serif); } .t-score small { font-size: 12px; font-weight: 800; }
 .t-row.rivals { width: 100%; max-width: 860px; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 6px; flex: none; overflow-x: auto; touch-action: pan-x; }

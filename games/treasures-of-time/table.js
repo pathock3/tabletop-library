@@ -18,7 +18,7 @@ const TreasuresTable = (() => {
   }
 
   // ---------------- the screens ----------------
-  function bar(t) { const v = t.view, n = v.house.lots.length + v.house.queue.length; return t.bar([t.menuButton('menu'), t.title(D.rounds[v.seats] > 1 ? `Round ${v.round} of ${D.rounds[v.seats]}` : 'The auction', { look: 'say', note: v.phase === 'sale' ? (n === 1 ? 'the last treasure' : `${n} treasures left`) : undefined }), t.box(null, 'gap')]); }
+  function bar(t) { const v = t.view, n = v.house.lots.length + v.house.queue.length; return t.bar([t.menuButton(), t.title(D.rounds[v.seats] > 1 ? `Round ${v.round} of ${D.rounds[v.seats]}` : 'The auction', { look: 'say', note: v.phase === 'sale' ? (n === 1 ? 'the last treasure' : `${n} treasures left`) : undefined }), t.box(null, 'gap')]); }
   const sale = (t, seat) => (t.view.wild && t.view.wild.seat === seat && !t.view.wild.era ? t.col([t.text('Which era does your wild card join?', 'hs-say'), t.row(E.ERAS.map(e => t.button(D.eras[e].name, { icon: t.art('sign', [e], 'sg'), note: `your score: ${E.score(t.view, seat, { era: e, value: E.top(t.view) }).total}`, look: 'pickera', tap: 'era-' + e, style: { '--e': D.eras[e].colour } })), 'hs-acts eras4')], 'hs-do') : null);
   // the same total, one place higher or lower: why
   function tied(t, x, L) {

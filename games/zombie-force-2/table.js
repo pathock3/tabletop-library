@@ -95,7 +95,7 @@ const ZombieTable = (() => {
     const v = t.view, me = t.me < 0 ? 0 : t.me, P = plan(t, v.seats, me), all = [...Array(v.seats).keys()], mine = t.mine.includes(v.turn), done = v.phase === 'scored' || v.phase === 'over', name = t.names[v.turn], first = done && v.places[0];
     const on = v.phase === 'over' && D.campaign[v.camp] && t.onward(D.campaign, v.camp, { won: first === t.me, go: against });
     return t.screen([
-      t.bar([t.menuButton('menu'), t.title(done ? 'The match is over' : mine ? (you(name) ? 'Your turn' : name + '’s turn') : name + ' is thinking…', { look: 'say', note: E.need(v) === 1 ? 'One match' : `Match ${v.match} · first to ${E.need(v)}` }), t.button('Discards', { look: 'heap', open: 'heap' })]),
+      t.bar([t.menuButton(), t.title(done ? 'The match is over' : mine ? (you(name) ? 'Your turn' : name + '’s turn') : name + ' is thinking…', { look: 'say', note: E.need(v) === 1 ? 'One match' : `Match ${v.match} · first to ${E.need(v)}` }), t.button('Discards', { look: 'heap', open: 'heap' })]),
       t.box([all.flatMap(i => E.COLOURS.flatMap(c => track(t, P, i, c))), all.map(i => base(t, P, i)), done ? null : decks(t, P), done ? podium(t) : null], { look: 'field n' + v.seats, style: { width: px(P.W), height: px(P.H) } }),
       done ? t.col([t.title(on && on.title ? on.title : you(t.names[first]) ? (v.phase === 'over' ? 'You win!' : 'You win the match!') : t.names[first] + ' wins the match!', 'won'),
         v.phase === 'over' ? t.row(on ? on.buttons : [t.button('Play again', { look: 'go', go: custom(t) }), t.button('Main menu', { do: 'home' })], 'deeds') : t.row([t.button('Next match', { look: 'go', tap: 'next' })], 'deeds')], 'dock') : hand(t),

@@ -456,7 +456,7 @@ test('a legendary you were told about: the Pokédex knows its place, and has a p
     assert.ok(await until(() => /Mewtwo is hiding at Cinnabar Island/.test(p.d.body.textContent))); assert.deepEqual(JSON.parse(p.w.localStorage.getItem(K + 'dexfound2'))[m.id], [m.loc]); tap(p, button(p, /Go find it/)); await later(80);
     tap(p, $('.place .legpin')); await later(80); assert.equal($('.legat').textContent, '📍 Cinnabar Island'); tap(p, button(p, /^OK$/)); await later(80);
     tap(p, $(`[data-key="at-${D.nodes.find(n => n.loc === 8).id}"] .eye`)); await later(80); assert.match($('.glance').textContent, /Mewtwo/); assert.match($('.loctx').textContent, new RegExp(/–/.source)); tap(p, button(p, /^OK$/)); await later(80);
-    const n = Object.keys(JSON.parse(p.w.localStorage.getItem(K + 'dex'))).length; tap(p, $('.mbtn')); await later(80); tap(p, button(p, /^Pokédex$/)); await until(() => $('.dexbox')); tap(p, $('.dexbox')); await later(80); assert.match($('.dxcount').textContent, new RegExp('^' + n + ' of .* seen'));
+    const n = Object.keys(JSON.parse(p.w.localStorage.getItem(K + 'dex'))).length; tap(p, $('.t-menu-btn')); await later(80); tap(p, button(p, /^Pokédex$/)); await until(() => $('.dexbox')); tap(p, $('.dexbox')); await later(80); assert.match($('.dxcount').textContent, new RegExp('^' + n + ' of .* seen'));
     const cell = [...p.d.querySelectorAll('.dxc')].find(e => /Mewtwo/.test(e.textContent)); assert.ok(cell.querySelector('.sil > img')); tap(p, cell); await later(80); assert.equal($('.dxplace').textContent, '📍 Cinnabar Island'); assert.ok($('.dxone .card.sil')); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

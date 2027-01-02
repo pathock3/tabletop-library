@@ -261,7 +261,7 @@ const TornTreasureTable = (() => {
           mayEnd(g) && mine(t, g) && !carded(t) && !t.filming && !t.v.tip ? t.button('End turn', { look: g.phase === 'gemThird' ? 'end' : 'end go', run: endTurn }) : null,
           W !== null && !t.v.tip && !g.over ? t.button(D.coach.gem.ask, { look: main && cell.y > main.y + main.h * .05 ? 'whatbtn top' : 'whatbtn', run: t => { t.v.what = null; remind(t, { id: 'gem', picture: true }); } }) : null,          // (it never lies over the tile it is about)
           carded(t) && !g.over ? turnCard(t, g) : null,
-          g.over ? null : [t.menuButton('q'), t.button('Tiles', { look: 'q tiles-btn', label: 'Every tile in this game', open: 'tiles' })]], { look: 'main', key: 'main' }),
+          g.over ? null : [t.menuButton(), t.button('Tiles', { look: 'q tiles-btn', label: 'Every tile in this game', open: 'tiles' })]], { look: 'main', key: 'main' }),
       ], 'game'),
       done && !t.filming && !t.v.seen ? t.button('See the results', { look: 'resultsbtn', run: results }) : null, done && t.v.seen ? over(t, g) : null,
     ]);

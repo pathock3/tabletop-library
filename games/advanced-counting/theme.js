@@ -1,6 +1,7 @@
 /* Advanced Counting: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const AdvancedCountingTheme = String.raw`
+.t-root { --menu-fill: #0c3a28; --menu-ink: #fff4d6; --menu-line: #b79b57; }
 .t-root {
   --felt: #0f5a3a; --felt-d: #08301f; --felt-dd: #041a11; --felt-l: #1c7a52;
   --cream: #f7efd8; --cream-d: #e3d6b0; --ink: #1d1a2e; --red: #c43a40;
@@ -65,8 +66,7 @@ const AdvancedCountingTheme = String.raw`
 .t-screen.play { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; animation: fadein .3s ease-out;
   padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
 .top { height: 46px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; position: relative; }
-.mbtn { justify-self: start; border-radius: 50%; font-weight: 600; color: var(--cream); background: rgba(4,36,24,.55); border: 1.5px solid rgba(232,196,106,.35); opacity: .92; }
-.mbtn:active { filter: brightness(1.3); }
+.t-menu-btn { justify-self: start; }
 .lvl { display: flex; align-items: center; gap: 8px; font-family: var(--serif); color: var(--gold); opacity: .9; }
 .id { font-weight: 700; display: grid; place-items: center; height: 34px; padding: 0 13px; border-radius: 17px; border: 1.5px solid rgba(232,196,106,.7); font-size: 20px; white-space: nowrap; background: rgba(0,0,0,.18); }
 .mode { font-size: 15px; font-style: italic; color: var(--dim); }

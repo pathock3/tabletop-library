@@ -95,7 +95,7 @@ const OmgBabiesTable = (() => {
   function screen(t) {
     const s = t.view.g, p = s.players[t.me], over = s.phase === 'over', at = Math.min(s.round, s.cfg.rounds);
     return t.screen([
-      t.bar([t.menuButton('menu'), t.title(`Round ${at} of ${s.cfg.rounds}`, { note: PHASE[s.phase], look: 'round' }), t.score(p.joy, `best ${p.peak}`)]),
+      t.bar([t.menuButton(), t.title(`Round ${at} of ${s.cfg.rounds}`, { note: PHASE[s.phase], look: 'round' }), t.score(p.joy, `best ${p.peak}`)]),
       t.row(s.players.map((q, i) => (i === t.me ? null : t.seat(q.name, [`${q.joy} Joy · best ${q.peak}`, `👶${E.home(q).length} 💩${q.poop} ⚡${q.energy}`], Object.assign({ turn: !over && s.turn === i }, t.opponent(i) ? { open: 'rival', arg: i } : {})))), 'rivals n' + (s.n - 1)),
       home(t, s, p),
       t.scroll(over && recapping(t) ? t.text('The last day is over.', 'say') : over ? final(t, s) : s.turn !== t.me ? t.text(`**${s.players[s.turn].name}** is taking their turn: ${PHASE[s.phase]}.`, 'say') : { morning, afternoon, night }[s.phase](t, s, p), 'panel'),

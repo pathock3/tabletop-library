@@ -1,6 +1,7 @@
 /* One More…: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const OneMoreTheme = String.raw`
+.t-root { --menu-fill: #1f1650; --menu-ink: #efeaff; --menu-line: #6a5bc4; }
 .t-root { color: var(--text); background: var(--bg0); touch-action: manipulation; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Segoe UI, Roboto, sans-serif; }
 .view { position: absolute; inset: 0; } .cards { z-index: 5; } .h1 { font-size: 34px; font-weight: 700; letter-spacing: .3px; margin: 0 0 6px; } .n { font-weight: 700; }
 .calm .t-in, .calm .t-loose > * { transition-duration: .01s; transition-delay: 0s; } .calm, .calm * { animation: none; }
@@ -12,8 +13,7 @@ const OneMoreTheme = String.raw`
 .mote { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #c9b8ff; opacity: .0; animation: dust 9s ease-in-out infinite; }
 @keyframes dust { 0%,100% { opacity: 0; transform: translateY(0); } 35% { opacity: .5; } 70% { opacity: .15; transform: translateY(-34px); } }
 .stage { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0,1fr); gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px); }
-.topbar { display: flex; align-items: flex-start; gap: 10px; } .topbar > .mbtn { margin-top: calc((var(--bar) - var(--menu)) / 2); } .topbar > .seats { flex: 1 1 0; min-width: 0; grid-auto-rows: var(--bar); }
-.mbtn { border-radius: 50%; background: rgba(30,22,80,.7); border: 1px solid var(--line); color: var(--dim); line-height: 1; display: grid; place-items: center; z-index: 2; }
+.topbar { display: flex; align-items: flex-start; gap: 10px; } .topbar > .t-menu-btn { margin-top: calc((var(--bar) - var(--menu)) / 2); } .topbar > .seats { flex: 1 1 0; min-width: 0; grid-auto-rows: var(--bar); }
 .seats.tight .seat { padding: 6px 7px; gap: 6px; }
 .seats.tight .nm { font-size: 11px; }
 .seats.tight .sub { display: none; }
@@ -168,7 +168,7 @@ const OneMoreTheme = String.raw`
 .scrim { z-index: 20; } .t-shade.scrim { background: rgba(4,3,18,.74); z-index: 40; } .t-sheet.panel { display: block; max-height: 100%; }
 .back .arrow { display: inline; } .logo > .t-text { display: inline; } .fan .hc { z-index: 0; } .para, .hcard .line { font-size: 15px; line-height: 1.45; } .para { margin: 1em 0; } .panel .t-page ul { margin: 1em 0; }
 .why, .next { font-size: 15px; line-height: 1.45; } .cards > .t-card { width: var(--cw); height: var(--ch); }
-.t-face .t-art, .facecard .t-art { display: contents; } .mbtn { flex: none; }
+.t-face .t-art, .facecard .t-art { display: contents; }
 /* sizes for an iPad: buttons as big and as square as the room allows (Patrick, December 27, 2026) */
 .mode { min-height: 68px; font-size: 21px; } .bigbtn { display: block; width: 100%; max-width: 380px; margin-left: auto; margin-right: auto; min-height: 66px; } .back:not(.libback) { display: inline-flex; align-items: center; min-height: 52px; padding: 0 18px; margin: 0 0 12px; font-size: 18px; }
 @media (min-width: 700px) { .inner { min-height: 100%; display: flex; flex-direction: column; justify-content: center; } .inner > .back { align-self: flex-start; } .inner > .mode.two { min-height: 120px; font-size: 26px; } }

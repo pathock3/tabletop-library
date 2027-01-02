@@ -1,6 +1,7 @@
 /* Stackjack: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where; --u is worked out there).
    Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const StackjackTheme = String.raw`
+.t-root { --menu-fill: #6b4320; --menu-ink: #fff0cf; --menu-line: #e0b052; }
 .t-root { --gold:#f2c14e; --text:#f4efe0; --dim:#b9c9b8; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Segoe UI, Roboto, sans-serif; background: radial-gradient(ellipse 90% 70% at 50% 38%, #2f8a5f 0%, #1b5a3d 45%, #0b2418 100%); }
 /* what the old page's own tags did by themselves */
 .t-title { font-size: 24px; font-weight: 700; } .h3 { font-size: 18.72px; } .who, .pile .n, .lbchip .n, .chp .n { font-weight: 700; } .small { font-size: 13.33px; } .hist th { font-weight: 700; }
@@ -22,7 +23,7 @@ const StackjackTheme = String.raw`
 .big.ghost { background: rgba(0,0,0,.28); box-shadow: none; } .big.armed { background: linear-gradient(#e0583a, #a02612); border-color: #ffd0c0; }
 
 .libback { background: rgba(8,20,14,.85); border-color: var(--gold); color: var(--text); }
-.topbar { width: 100%; min-height: max(46px, calc(54px * var(--u, 1))); display: flex; align-items: center; justify-content: flex-end; gap: 8px; position: relative; flex: none; }
+.topbar { width: 100%; min-height: max(46px, calc(54px * var(--u, 1))); display: flex; align-items: center; gap: 8px; position: relative; flex: none; }
 .topbar .rnd { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 800; font-size: calc(19px * var(--u, 1)); color: var(--dim); white-space: nowrap; }
 .chip { min-width: 46px; height: max(46px, calc(52px * var(--u, 1))); padding: 0 18px; border-radius: 26px; background: linear-gradient(#2f6b4b, #1b4430); border: 2px solid #e0b052; font-size: calc(18px * var(--u, 1)); font-weight: 800; box-shadow: 0 3px 0 #06140d; }
 .sdot { width: 16px; height: 16px; border-radius: 50%; display: inline-block; flex: none; }
@@ -154,7 +155,6 @@ const StackjackTheme = String.raw`
 @media (prefers-reduced-motion: reduce) { .fc { animation: none; } }
 .pnl.turn { background: rgba(255,255,255,.07); box-shadow: 0 0 0 2px var(--pc, #888), 0 0 22px 4px color-mix(in srgb, var(--pc, #888) 55%, transparent); }
 .pnl.turn .phead .who::after { content: " · turn"; font-weight: 600; opacity: .8; }
-.topbar .chip { border-radius: 50%; }
 /* the main menu's buttons: flat, dark and plain, so the words are easy to read */
 .choices .big { min-height: max(50px, calc(66px * var(--u, 1))); font-size: max(19px, calc(25px * var(--u, 1))); font-weight: 700; letter-spacing: 0; color: #fff; background: #43260f; box-shadow: 0 5px 0 #1e1006; padding: 6px 18px; }
 .choices .big.gold { background: #f4c04a; color: #241300; }

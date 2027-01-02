@@ -1,6 +1,7 @@
 /* Shadow Academy: the theme of its table: sizes, colours and fonts for the engine's parts (table.js says what stands where, and works out
    --b --r --f --m --h, the widths of the cards, and --bh --fh --mh, three heights). Plain CSS between the two backticks: no backtick and no dollar-brace inside. */
 const ShadowAcademyTheme = String.raw`
+.t-root { --menu-fill: #3b2170; --menu-ink: #f7f0ff; --menu-line: #8a63d6; }
 .t-root { --night: #0d0720; --plum: #2a1650; --gold: #ffcf5c; --ink: #1c1030; --text: #f7f0ff; --dim: #c9b8ea; --mine: #7fe8ff; --foe: #ff8f7a;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
   background: radial-gradient(ellipse 90% 45% at 50% 34%, #5b2c93 0%, #2a1452 48%, #0d0720 100%); }

@@ -112,7 +112,7 @@ const MiniRollWritesTable = (() => {
     if (s.kind === 'lie') return ['roll', 'claim', 'brag'].includes(s.phase) ? s.turn : s.phase === 'accuse' ? other(s.turn) : null;
     return s.kind === 'ship' && !t.v.hold && !ended(s) ? p.seat : null;          // (every turn shows your own hidden numbers; what the last move brought is read first, by the wizard who made it)
   }
-  const top = (t, title, note) => t.bar([t.menuButton('mbtn'), note ? t.box([t.text(title, 'ttl'), t.text(note, 'vs')], 'ttls') : t.text(title, 'ttl'), t.box(null, 'side')]);
+  const top = (t, title, note) => t.bar([t.menuButton(), note ? t.box([t.text(title, 'ttl'), t.text(note, 'vs')], 'ttls') : t.text(title, 'ttl'), t.box(null, 'side')]);
   const plate = (t, s, seat, kids, look) => t.box([t.face(seat), t.box(kids, 'says')], cls('who', t.opponent(seat) ? 'foe' : '', look));          // (a computer wizard's picture stands beside what there is to say of them)
   const who = (t, s, seat, big, small, on) => plate(t, s, seat, [t.text(name(s, seat), 'small'), small ? t.text(small, 'small') : null, t.text(String(big), 'n')], on ? 'act' : ''), scores = (t, ...all) => t.row(all, 'scorebar');
   const rollsNow = s => does(name(s, s.turn), 'are', 'is') + ' rolling…';
