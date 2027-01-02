@@ -4,6 +4,9 @@
 - **Every game: Settings, the menu and the achievements no longer repeat the game's name (Patrick, Jan 1).**
 - **Every game: the menu is short, with Restart (Patrick, Jan 1).** Restart deals the same game again: the same level, opponent and choices. How to play, the version and playing against each other are no longer in it: they are on the main menu. Play together and Let someone watch stay.
 - **Every game: a custom game asks first who you play (Patrick, Jan 1).** The computer or people. With people: pass and play, or online. Then only the questions that fit.
+- **One More…: scores up beside the menu button (Patrick, Jan 1).** The room that frees goes to the piles on the right. The deck looks like a real stack of cards, and the box with the cards and bombs left is whole.
+- **Every game: the win celebration has a solid background (Patrick, Jan 1)** in the game's own colours. The table no longer shows through it.
+- **Every campaign: no line of text above the list (Patrick, Jan 1).** The ticks and locks already say it.
 - **One More…: your best try (Patrick, Jan 1).** Until you have beaten a rival, the game keeps the most gems you got against them, like 18 of 20. Your first win replaces it with your best win. The rival's face is on the end screen too, and what they say there no longer runs on into the next game.
 - **Every game with rivals: they speak from their own face (Patrick, Jan 1).** The bubble comes out of the face already at the table, without a second little picture and name, on the side where it is least in the way.
 - **One More…: a new table (Patrick, Jan 1).** The deck is much bigger, with the cards and bombs left in it in big numbers on its edge. The discard pile is right above it and says how many gems and bombs it holds. The whole left side is for the gems you dug.

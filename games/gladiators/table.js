@@ -66,7 +66,7 @@ const GladiatorsTable = (() => {
   const custom = t => { const c = choices(t); return { players: seats(c), split: c.people > 1 }; }, against = L => TL.campaign.start(L);
   const start = t => (t.view && D.campaign[t.view.camp] ? against(D.campaign[t.view.camp]) : custom(t));          // (the same game again: these rivals, or the custom game)
   function front(t) {
-    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ line: 'Win a show to open the next one.', done: 'You have won every show. The arena is yours.', start: l => against(D.campaign[l.index]),
+    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ start: l => against(D.campaign[l.index]),
       art: l => t.art('monster', [D.campaign[l.index].card]), note: l => { const n = D.campaign[l.index].who.length; return `${n} rival${n > 1 ? 's' : ''} · ${E.deck(n + 1).length - D.removed[n + 1]} monsters`; } }), 'campaign');
     if (t.v.page === 'custom') return setUp(t);
     return t.screen([

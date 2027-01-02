@@ -47,7 +47,7 @@
     if (o.colour) el.style.setProperty('--say-c', o.colour);
     el.innerHTML = (pic ? '<span class="f p" aria-hidden="true"></span>' : o.face ? `<span class="f" aria-hidden="true">${esc(o.face)}</span>` : '') + `<span>${o.who ? `<span class="w">${esc(o.who)}</span>` : ''}${esc(text)}</span>`;
     if (getComputedStyleSafe(where) === 'static') where.style.position = 'relative';
-    const on = o.from && o.from(), face = seen(on); if (on && !face && o.must === false && [...where.querySelectorAll('.t-shade')].some(s => !s.contains(on))) return null;          // (a pop-up lies over the one who speaks)
+    const on = o.from && o.from(), face = seen(on, where); if (on && !face && o.must === false && [...where.querySelectorAll('.t-shade')].some(s => !s.contains(on))) return null;          // (a pop-up lies over the one who speaks)
     if (face) { el.className = 'tl-say from'; el.innerHTML = `${o.who ? `<span class="v">${esc(o.who)}: </span>` : ''}<span>${esc(text)}</span>`; where.appendChild(el); beside(where, el, face, o); return el; }
     if (pic) el.firstChild.appendChild(pic.cloneNode(true));
     where.appendChild(el);
@@ -56,10 +56,10 @@
     const end = Date.now() + ms; (function keep() { if (!el.isConnected) return; if (Date.now() < end && (!o.during || o.during())) { win.setTimeout(keep, Math.min(120, Math.max(5, end - Date.now()))); return; } el.classList.add('out'); win.setTimeout(() => el.remove(), 480); })();
     return el;
   }
-  // a face that is on the screen and not under something else
-  function seen(e) {
+  // a face that is on the screen and not under something else at the table (a notice of the engine's that passes over it does not count: no second face for that)
+  function seen(e, where) {
     if (!e || !e.isConnected) return null; const q = e.getBoundingClientRect(), doc = e.ownerDocument; if (!q.width || !q.height) return null;
-    const top = doc.elementFromPoint && doc.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !doc.elementFromPoint || (top && (e.contains(top) || top.contains(e))) ? e : null;
+    const top = doc.elementFromPoint && doc.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !doc.elementFromPoint || (top && !where.contains(top)) || (top && (e.contains(top) || top.contains(e))) ? e : null;
   }
   const TAIL = 11;          // how far the bubble stands from the face: its tail fills that
   function beside(where, el, face, o) {
@@ -90,7 +90,7 @@
     // it stays with the face (a table that is drawn again may have moved it), and goes when the face goes
     const end = Date.now() + (o.ms || 2600), gone = () => { el.classList.add('out'); win.setTimeout(() => el.remove(), 280); };
     (function keep() {
-      if (!el.isConnected) return; const now = seen(o.from()); if (!now || Date.now() >= end || (o.during && !o.during())) return gone();
+      if (!el.isConnected) return; const now = seen(o.from(), where); if (!now || Date.now() >= end || (o.during && !o.during())) return gone();
       const q = now.getBoundingClientRect(), A = where.getBoundingClientRect(), dx = (q.left + q.right) / 2 - A.left - cx, dy = (q.top + q.bottom) / 2 - A.top - cy; if (Math.hypot(dx, dy) > 60) return gone();          // (the table has another shape now)
       el.style.translate = Math.hypot(dx, dy) > 1 ? `${dx}px ${dy}px` : ''; win.setTimeout(keep, Math.min(90, Math.max(10, end - Date.now())));
     })();

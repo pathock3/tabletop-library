@@ -44,7 +44,7 @@ const TreasuresTable = (() => {
   const custom = t => { const c = choices(t); return { players: seats(c), split: c.people > 1 }; }, against = L => TL.campaign.start(L);
   const start = t => (t.view && D.campaign[t.view.camp] ? against(D.campaign[t.view.camp]) : custom(t));          // (the same game again: these rivals, or the custom game)
   function front(t) {
-    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ line: 'Win a sale to open the next one.', done: 'You have won every sale.', start: l => against(D.campaign[l.index]),
+    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ start: l => against(D.campaign[l.index]),
       art: l => t.text(D.campaign[l.index].icon, 'face'), note: l => { const n = D.campaign[l.index].who.length; return `${n} rival${n > 1 ? 's' : ''} · ${E.deck(n + 1).length} treasures · ${D.rounds[n + 1] > 1 ? 'two rounds' : 'one round'}`; } }), 'campaign');
     if (t.v.page === 'custom') return setUp(t);
     return t.screen([

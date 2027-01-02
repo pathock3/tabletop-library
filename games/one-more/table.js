@@ -48,25 +48,27 @@ const OneMoreTable = (() => {
 
   // the sizes of everything, from the screen. The cards are as big as the deck, the one thing you tap (Patrick, January 1, 2027: "the deck should be bigger, so that you can tap it without thinking
   // about it"), and drawn smaller everywhere else (dug, mini, and in the seats). Both piles stand in one column on the right, all the rest of the table is for the gems dug
+  // The scores stand in one row with the menu button, so the table gets the rest of the height (Patrick, the same night: "a bunch of dead space at the top of the screen")
   function dims(t) {
-    const W = t.W, H = t.H, land = W > H, low = H < 520, n = t.seats || 2, old = Math.max(46, Math.round(land ? Math.min(128, H / 6, W / 8) : Math.min(124, W / 6.2, H / 8.4)));
-    const cols = land || n <= 3 ? n : n === 4 ? 2 : 3, panel = (W - 20 - (cols - 1) * 8) / cols, pw = Math.round(old * .56), ph = Math.round(old * 1.4 * .56), rows = Math.ceil(n / cols), small = Math.min(W, H) < 600, sc = Math.round(clamp(24, (panel - pw - 36) / 1.25, low ? 46 : 72));
-    const top = small ? 56 : 72, felt = H - (low ? 8 : top + 16) - rows * (Math.max(ph, sc * .95 + 32) + 19) - (rows - 1) * 8 - 18 - (land ? 0 : 20), odds = low ? 46 : small ? 58 : 82, pile = low ? 58 : small ? 84 : 108;          // (the room for the table; the line with what is left in the deck)
-    const room = felt - 24 - odds - pile - (low ? 8 : 26), cw = Math.round(clamp(70, Math.min(land ? W * .19 : W * .31, room / 1.5), 230)), ch = Math.round(cw * 1.4), left = W - 44 - cw - 28;
-    const dug = Math.min(1, (land ? 158 : left / 2.3) / cw, (felt - 24 - (low ? 66 : 150)) * .6 / ch), mini = Math.min(.5, pile * .94 / ch);
-    return { W, H, cw, ch, pw, ph, dug, mini, odds, on: Math.round(low ? 23 : Math.min(odds * .58, (cw / 2 - 13) / 1.95)), edge: Math.round(cw * .1), sc, tight: panel < 150 };
+    const W = t.W, H = t.H, land = W > H, low = H < 520, n = t.seats || 2, small = Math.min(W, H) < 600, menu = small ? 56 : 72;
+    const cols = land || n <= 3 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols), panel = (W - 20 - menu - 10 - (cols - 1) * 8) / cols, ph = Math.round(clamp(40, panel * (small && !land ? .3 : .36), small ? 58 : 74)), pw = Math.round(ph / 1.4), sc = Math.round(clamp(24, (panel - pw - 36) / 1.5, low ? 44 : small ? 42 : 60));
+    const bar = Math.max(menu, ph + 15, sc * .95 + (small ? 30 : 20) + 15), felt = H - 8 - rows * bar - (rows - 1) * 8 - (low ? 6 : 8) - 10, pad = low ? 16 : small ? 16 : 24, odds = low ? 46 : small ? 62 : 92, least = low ? 54 : small ? 88 : 116;          // (bar: one row of scores; felt: the table; odds: the box with what is left in the deck; least: the discard pile at its smallest)
+    const gaps = low ? 14 : small ? 34 : 44, room = felt - pad - 2 - odds - least - gaps, cw = Math.round(clamp(70, Math.min(land ? W * .2 : W * .31, room / 1.53), 240)), ch = Math.round(cw * 1.4), left = W - 44 - cw - 28, edge = Math.max(3, Math.round(cw * .03));
+    const pile = Math.min(small ? 110 : 180, Math.max(least, felt - pad - 2 - odds - gaps - ch - LAYERS * edge)), dug = Math.min(1, (land ? 158 : left / 2.3) / cw, (felt - 24 - (low ? 66 : 150)) * .6 / ch), mini = Math.min(.5, pile * .94 / ch);
+    return { W, H, cw, ch, pw, ph, bar: Math.round(bar), dug, mini, odds, on: Math.round(low ? 26 : Math.min(odds * .56, (cw / 2 - 13) / 1.95)), edge, sc, tight: panel < 150 };
   }
-  const thickness = (d, n) => Math.min(d.edge, n * d.edge / 44);          // (how thick n cards are)
+  // the deck stands on up to four more cards, whole ones, each a little lower than the one above it: fewer as it runs out
+  const LAYERS = 4, layers = n => (n < 2 ? 0 : Math.min(LAYERS, Math.ceil((n - 1) / 9)));
 
   // ---------------- the cards, wherever they lie ----------------
   function cards(t, g) {
-    const d = dims(t), v = t.view, thick = thickness(d, g.draw.length), shown = g.boom ? g.boom.lost.concat(g.boom.card) : g.table, on = new Set(shown), rest = g.pile.filter(id => !on.has(id)), step = D.pace.countStep * t.speed();
+    const d = dims(t), v = t.view, shown = g.boom ? g.boom.lost.concat(g.boom.card) : g.table, on = new Set(shown), rest = g.pile.filter(id => !on.has(id)), step = D.pace.countStep * t.speed();
     const heap = (dx, dy, turn) => (i, n, box, id) => ({ x: (chance(id, 1) - .5) * dx, y: (chance(id, 2) - .5) * dy, r: (chance(id, 3) - .5) * turn });
     const band = h => (g.boom ? Math.min(h * .45, d.H < 520 ? 56 : clamp(40, .1 * Math.min(d.W, d.H), 104) + 72) : 0);          // (room for BOOM! above the cards)
     return t.loose([
-      { name: 'draw', on: 'well-draw', items: g.draw, lay: (i, n) => ({ x: 0, y: n > 1 ? thick * (n - 1 - i) / (n - 1) : 0, z: i, op: n - 1 - i < 6 ? 1 : 0 }) },
+      { name: 'draw', on: 'well-draw', items: g.draw, lay: (i, n) => ({ x: 0, y: 0, z: i, op: n - 1 - i < 2 ? 1 : 0 }) },
       { name: 'lost', on: 'well-boom', items: rest.filter(id => !isBoom(id)), lay: (i, n, b, id) => Object.assign(heap(6, 6, 14)(i, n, b, id), { s: d.mini, z: 20 + i, op: i >= n - 3 ? 1 : 0 }) },
-      { name: 'booms', on: 'well-boom', up: true, items: rest.filter(isBoom), lay: (i, n, b) => ({ x: (i * Math.min(.1, .2 / Math.max(1, n - 1)) - .1) * b.cw * d.mini, y: (i * Math.min(.05, .14 / Math.max(1, n - 1)) - .06) * b.ch * d.mini, r: (i - n / 2) * 2.4, s: d.mini, z: 60 + i }) },
+      { name: 'booms', on: 'well-boom', up: true, items: rest.filter(isBoom), lay: (i, n, b) => ({ x: (i * Math.min(.1, .2 / Math.max(1, n - 1)) - .18) * b.cw * d.mini, y: (i * Math.min(.05, .14 / Math.max(1, n - 1)) - .06) * b.ch * d.mini, r: (i - n / 2) * 2.4, s: d.mini, z: 60 + i }) },
       { name: 'gone', on: 'well-boom', up: true, items: g.gone, lay: () => ({ x: 0, y: 0, s: d.mini, z: 1, op: 0 }) },
       { name: 'table', on: 'middle', up: true, items: shown, lay(i, n, b) { const up = band(b.h), q = t.lay.rows(i, n, Object.assign({}, b, { h: b.h - up, cw: b.cw * d.dug, ch: b.ch * d.dug }), { up: 6 }); return Object.assign(q, { y: q.y + up / 2, s: d.dug, z: 200 + i }); } },
     ].concat(g.order.map((seat, k) => ({ name: 'saved@' + seat, on: 'pile-' + seat, up: true, items: g.safe[k], lay: (i, n, b, id) => Object.assign(heap(b.w * .18, b.h * .16, 26)(i, n, b, id), { s: Math.min(b.w / b.cw, b.h / b.ch) * .8, z: 100 + i }) }))),
@@ -77,7 +79,7 @@ const OneMoreTable = (() => {
   // ---------------- the table ----------------
   function seat(t, g, s, k) {
     const v = t.view, turn = s === v.turn && !v.over;
-    return t.row([t.box(null, Object.assign({ look: 'pilezone', key: 'pile-' + s }, turn && mayPlay(t) && g.table.length ? { label: 'Bank ' + g.table.length, run: t => touch(t, 'bank') } : {})), t.col([t.text(name(t, s), 'nm'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 }), t.text(t.about(s) || '\u00a0', 'sub')], 'sinfo'), t.face(s, 'pic')],
+    return t.row([t.box(null, Object.assign({ look: 'pilezone', key: 'pile-' + s }, turn && mayPlay(t) && g.table.length ? { label: 'Bank ' + g.table.length, run: t => touch(t, 'bank') } : {})), t.col([t.row([t.text(name(t, s), 'nm'), t.text(t.about(s) || '\u00a0', 'sub')], 'called'), t.count(g.safe[k].length, { key: 'score-' + s, look: 'score', of: v.race ? '/' + v.target : '', step: D.pace.countStep * t.speed(), delay: 560 })], 'sinfo'), t.face(s, 'pic')],
       { look: ['seat', turn ? 'cur' : '', turn && mayPlay(t) && g.table.length ? 'can' : ''].filter(Boolean).join(' '), key: 'seat-' + s, style: { '--c': colourOf(s) } });
   }
   // what you need to know to decide whether to dig, on the deck itself and nowhere else (Patrick, January 1, 2027: "how many cards are in the drop pile and how many of them are bombs … at the
@@ -89,13 +91,12 @@ const OneMoreTable = (() => {
     return t.box([one('back', cards, cards === 1 ? 'card' : 'cards', 'left'), bombs === null ? null : one('bomb', bombs, bombs === 1 ? 'bomb' : 'bombs', 'risk' + (bombs && share >= .34 ? ' hot' : ''), { '--w': warm(share) })], { look: 'odds', key: 'odds' });
   }
   function screen(t) {
-    const v = t.view, c = v.counts, g = read(v), can = mayPlay(t), n = g.table.length, d = dims(t), thick = thickness(d, g.draw.length), gems = g.pile.filter(id => !isBoom(id)).length - (g.boom ? g.boom.lost.length : 0);
+    const v = t.view, c = v.counts, g = read(v), can = mayPlay(t), n = g.table.length, d = dims(t), deep = layers(g.draw.length), gems = g.pile.filter(id => !isBoom(id)).length - (g.boom ? g.boom.lost.length : 0);
     const hint = t.hints() && can ? (n ? T.hintMore : T.hintDig) : '', said = t.v.note ? t.v.note + (t.v.hold ? ' Tap to go on.' : '') : hint;
     return t.screen([
       cave(t),
       t.box([
-        t.row(t.menuButton('mbtn', { do: 'menu' }), 'topbar'),
-        t.grid(g.order.map((s, k) => seat(t, g, s, k)), `seats n${g.order.length}${d.tight ? ' tight' : ''}`),
+        t.row([t.menuButton('mbtn', { do: 'menu' }), t.grid(g.order.map((s, k) => seat(t, g, s, k)), `seats n${g.order.length}${d.tight ? ' tight' : ''}`)], 'topbar'),
         t.grid([
           t.col([
             t.box(g.boom ? t.box(t.text('BOOM!', 'big'), { look: 'banner', key: 'banner' }) : null, { look: 'zone ztable' + (n ? ' has' : ''), key: 'middle' }),
@@ -103,7 +104,7 @@ const OneMoreTable = (() => {
           ], 'dugside'),
           t.col([
             t.row([t.box(null, { look: 'well', key: 'well-boom' }), t.col([t.text('Discard pile', 'zname'), t.row([t.count(gems, { key: 'discard', look: 'dn', step: 35, delay: 380 }), t.text(gems === 1 ? 'gem' : 'gems', 'dw')], 'dline'), t.text(`**${c.boomsOut}**/${c.boomTotal} ${c.boomTotal === 1 ? 'bomb' : 'bombs'}`, 'zcount'), t.row(Array.from({ length: c.boomTotal }, (_, i) => t.box(null, i < c.boomsOut ? 'pip lit' : 'pip')), 'pips')], 'dsays')], { look: 'zone zboom', key: 'discards' }),
-            t.col([t.box(t.box(null, { look: 'stackedge', style: { '--t': thick.toFixed(1) + 'px' } }), { look: 'well', key: 'well-draw', style: { marginTop: (d.edge - thick).toFixed(1) + 'px', marginBottom: thick.toFixed(1) + 'px' } }), odds(t, g.draw.length, c.boomsInDraw)],
+            t.col([t.box(g.draw.length ? t.box(Array.from({ length: deep }, (_, i) => t.box(null, { look: 'under', style: { top: (deep - i) * d.edge + 'px' } })), { look: 'stack', style: { bottom: -deep * d.edge + 'px' } }) : null, { look: 'well' + (g.draw.length ? ' held' : ''), key: 'well-draw', style: { marginTop: (LAYERS - deep) * d.edge + 'px', marginBottom: deep * d.edge + 'px' } }), odds(t, g.draw.length, c.boomsInDraw)],
               { look: 'zone zdraw' + (can && t.can('draw') ? (n ? ' can' : ' can first') : ''), style: { '--c': colourOf(v.turn) }, key: 'draw', label: `Draw pile: ${g.draw.length} cards` + (c.boomsInDraw === null ? '' : `, ${c.boomsInDraw} of them bombs`), run: t => touch(t, 'draw') }),
           ], 'piles'),
         ], 'felt'),
@@ -190,7 +191,7 @@ const OneMoreTable = (() => {
         ] }, note: { here: 'Two players, one device' } },
       play: t.who === 'bot' ? OneMoreBots.Rivals.start(mine.level, mine.style) : { players: [human('Player 1'), human('Player 2')] }, look: 'mode primary',
     })], 'inner t-paged'), { look: 'page', whole: true, grow: t.setGrow });
-    const ladder = () => t.box(t.box(t.campaignPage({ line: 'Beat a rival to meet the next one.', done: 'You have beaten everybody in the cave.', back: 'mode', start: l => TL.campaign.start(D.campaign[l.index]),
+    const ladder = () => t.box(t.box(t.campaignPage({ back: 'mode', start: l => TL.campaign.start(D.campaign[l.index]),
       art: l => picture(t, l), high: true }), 'inner t-paged'), { look: 'page', whole: true, grow: 1.3 });
     return t.screen([cave(t), t.box(t.v.page === 'campaign' ? ladder() : t.v.page === 'custom' ? choose() : home(), { look: 'view', key: 'view' })], t.still() ? 'calm' : '');
   }
@@ -207,7 +208,7 @@ const OneMoreTable = (() => {
     css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
     rush: { theirs: 'faster' },          // a tap in a rival's turn makes it go faster and leaves nothing out (Patrick, January 1, 2027: "tapping could speed up the animation for the other player's turn, but it doesn't skip it")
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
-    sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--mini': d.mini.toFixed(3), '--odds': d.odds + 'px', '--on': d.on + 'px', '--sc': d.sc + 'px' }; },
+    sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--mini': d.mini.toFixed(3), '--odds': d.odds + 'px', '--on': d.on + 'px', '--sc': d.sc + 'px', '--bar': d.bar + 'px' }; },
     after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },
     // a touch on the table saves only on the gems, or just beside them: a stray one on the empty felt never banks a turn. One just beside the deck was meant for the deck
     nothing: (t, e) => { if (!t.front && !t.ending) touch(t, beside(t, e) ? 'draw' : t.within('table', e, 18) ? 'bank' : ''); },
