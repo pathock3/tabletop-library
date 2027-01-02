@@ -19,6 +19,16 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 - With three or more players there is no race and nothing changed: the game ends when all gems are saved. 19 to 19 is still a tie.
 - The computers' sums needed no change: they always banked at the target.
 
+## Whose turn it is (Patrick, January 1, 2027)
+
+"Sometimes I think it's the start of my turn and I'm tapping the deck to draw a card, but maybe it's skipping an animation or advancing a notification, but I wanted to just draw my first card."
+
+- The cause: after a computer banked, the table waited for a tap ("Tap to go on"), which did nothing but go on, and a tap in a rival's turn played it out at once. Now there is no such wait when a person is next (only between two computers), the deck lights up in your colour, the line says "Your turn!", and one tap digs.
+- A tap that was still meant for the rival never digs: none in the first 0.3 seconds after it banked, nor right after another such tap (`turnGuardMs`, `skipGuardMs`, `turnFreshMs`; `early` in `table.js`).
+- "Sometimes the AI is drawing and banking so fast that the card never hits the table … it needs to hit the table and pause for, at least half a second": a rival's last card lies there 0.77 seconds before it banks, a boom 0.67, never less than `restMs` (0.52) however often you tap (`botSave`, `botLeast`). The cards before it still come quickly, as he asked on January 2 (below): each one lands, and they all lie there until the end of the turn.
+- "Tapping could speed up the animation for the other player's turn, but it doesn't skip it": `rush: { theirs: 'faster' }` in `table.js`.
+- A rival starts 0.9 seconds after you bank, when your gems have landed, and the end screen waits for the last gem (`endWait`).
+
 ## What is the same
 
 - The deck, the shuffles and which boom leaves at each refresh: the same seed plays out exactly as before. The rules too, but for what Patrick changed since (Winning the race, above, and Who goes first).
@@ -38,7 +48,7 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 
 Banking is a tap on Bank, on the gems themselves, or on your own pile beside your score, which glows then (the pile answers since December 31, 2026, Claude's overnight review; it only glowed before).
 
-What differs from the original: after Undo the score goes back too (it kept the old number until the next bank), and cards still landing lie in the order they will stay in.
+What differs from the original: no tap to go on after a rival's turn (see Whose turn it is); after Undo the score goes back too (it kept the old number until the next bank), and cards still landing lie in the order they will stay in.
 
 Since December 31, 2026 (Claude's overnight review) nothing lies over the Bank bar any more: on a sideways iPad eight or more gems covered the Bank button, so the gems keep above it; on an iPhone the line that says what happened ran over the counts of booms and cards, so it stands above Bank there. The iPad upright is as it was.
 

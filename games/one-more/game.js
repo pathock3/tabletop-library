@@ -210,6 +210,13 @@
       const k = toGo(s, seat, level, P.botNear.length); if (!k) return P.botSave;
       return Math.round(P.botDraw + Math.max(0, (P.botNear[k - 1] || 0) - P.botDraw) * Math.min(1, dug / P.botStakes));
     },
+    // a tap makes it go faster (rush in table.js), but every card lands, and the last one, or a boom, lies there long enough to be seen
+    botLeast(s, seat, level, fast = 1) {
+      const P = D.pace, land = P.landMs / fast; if (s.phase === 'turn' && !reached(s)) { if (!Z.count(s, 'dug')) return P.botStartLeast; if (toGo(s, seat, level, 0)) return Math.min(land, P.botDraw); }
+      return land + P.restMs;
+    },
+    // the end waits until the last gem has landed
+    endWait: s => D.pace.gemFly + Math.max(0, (s.banked || 1) - 1) * D.pace.countStep + D.pace.overDelay,
     botSays: (s, seat, level) => (s.phase === 'turn' && Z.count(s, 'dug') >= D.pace.botStakes && toGo(s, seat, level, 1) === 1 ? 'think' : ''),
     table: OneMoreTable,          // (its table in Patrick's original layout: table.js, theme.js)
     reload: 'table',

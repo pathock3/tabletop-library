@@ -25,7 +25,7 @@ Read this before changing anything a player sees. It comes from feedback he has 
 - **Who plays is chosen at New game**, Play online too; what can join a game that is going, like somebody watching, is in its menu (December 27, 2026).
 - **Every win is celebrated**, big (the engine's party); a loss to the computer stays calm (December 27, 2026).
 - **While one finger holds a card or die, a second one slides the table** (December 29, 2026).
-- **A tap skips an animation**, in every game (January 1, 2027), but never what is to be read.
+- **A tap skips an animation or, better, speeds it up**, never what is to be read (`spec/taps.md`). On your turn one tap acts.
 - **Nothing on the screen gives away what an animation is about to show** (a ball crossed out before its Pokémon falls; December 29, 2026).
 - **Cards can be dragged** where they can be tapped, and never lie see-through over other cards (December 27, 2026).
 - **Use the whole screen.** No dead space, no big empty margins.

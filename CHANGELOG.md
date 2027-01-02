@@ -1,5 +1,7 @@
 # Changelog
 
+- **One More…: one tap on the deck digs (Patrick, Jan 1).** After a rival banked, the first tap only cleared "Tap to go on". That is gone: the deck lights up when it is your turn, and a tap draws.
+- **One More…: you see every card a rival draws (Patrick, Jan 1).** It lands and lies there for more than half a second before it is banked. A tap in their turn makes it go faster, and no longer skips it.
 - **One More…: 20 gems wins on the spot (Patrick, Jan 1).** With two players, the moment your saved gems and this turn's gems make 20, you have won. No more choice to bank or dig again. The same for the rivals.
 - **Every game: How to play in pictures (Patrick, Jan 2).** A few numbered steps drawn with the game's own pieces, instead of a block of text. Every rule in words is still there, under All the rules.
 - **Every game: the menu and How to play stay open** when a computer player's move lands just after you opened them. They used to shut by themselves.

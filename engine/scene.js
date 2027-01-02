@@ -53,12 +53,17 @@
                              hidden), off when it is back
        camera: { places, at(t), moves }      the game's screens as places on one table (camera.js; moves as there, a function is also handed t): what lies in the part with key 'view' pans, dives or zooms from one to the next.
                              at(t) may also be { key: place }: several views, each with its own camera (two seats side by side). above: true: the front screen is the table seen from above (camera.js, places with a name)
-       rush: false | { when(t), keeps(key), also, moves, alone }      a touch never waits, in every game: whatever still moves (parts that come in, fly or glide, marks, the camera, dice, numbers that count) is there at
+       rush: false | { mine, theirs, speed, when(t), keeps(key), also, moves, alone }      a touch never waits, in every game: whatever still moves (parts that come in, fly or glide, marks, the camera, dice, numbers that count) is there at
                              once, what goes on by itself (cue) goes on, and the touch still does what it was on. A touch on nothing, with nothing left that moves, brings a computer player's next move, one for each
                              touch, when nobody at this screen has something to do. Dice end where they lie and are seen first. Not for a cue with waits: true (something to be read, or with a way of its own to
                              skip it), nor on the main menu's own pictures. false, or when(t) false: not here, not now (a race by the clock; two people who each watch something at one screen). keeps: marks that stay.
                              also: a selector of the theme's own animations that end too (they play on otherwise). moves: any touch brings on a cue that is a move, and all of them, until somebody has something to do.
-                             alone: a touch on nothing that skipped something is not handed to `nothing`. t.rushed: this touch skipped something (so don't tell somebody who only did that what they should have touched)
+                             alone: a touch on nothing that skipped something is not handed to `nothing`. t.rushed: this touch skipped or sped up something (so don't tell somebody who only did that what they should have touched)
+                             mine, theirs: 'skip' | 'faster' | (thing, t) => either one      what a touch does to what moves, while somebody at this screen has something to do, and during another player's turn.
+                             'skip' (when left out): it is there at once. 'faster': nothing is left out, it only goes `speed` times as fast (2), and the computer player thinks as much quicker, until that turn is
+                             over (mine: until all lies still). A function decides for each thing: { kind, key }: 'fly' (a part or a piece on its way; key: the piece, or the part's key), 'mark', 'count', 'cue',
+                             'move' (what a computer player does next), 'film', 'camera', 'dice' (these two: from the next one on). least: ms on a cue, and botLeast of the game: no touch makes it shorter than that.
+                             t.fast: is it going faster now
        hints: true           (or what their names on the device begin with: 'look-') t.hints(): are the prompts above the table wanted (Settings' row 'hints': Auto, until one game is finished; On; Off)
        stage: { w, h }       a table of one fixed size, whatever the screen: t.stage(kids) is scaled to fit it (--s, the scale, is there for the theme)
        tick: { every, run(t, secs) }      a game that runs by the clock: called every `every` ms with the seconds gone by, while the table is on show with no pop-up over it (only
@@ -392,14 +397,14 @@
       open(name, arg, over) { sheet = { name, arg, under: over ? sheet : null }; redraw(); }, close() { sheet = (sheet && sheet.under) || null; redraw(); },
       toast(text, ms) { toast = text; toastOn = null; redraw(); clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; redraw(); }, ms || S.toast || 1500); },
       lay: TL.scene.loose && TL.scene.loose.lay, within: (name, e, margin) => TL.scene.loose.within(loose, name, e, margin),
-      hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, into: (...a) => TL.scene.film.into(...a), from: (...a) => TL.scene.film.from(...a), doors: x => TL.scene.film.doors(t, x), room: x => TL.scene.room.draw(t, x), fromPile: (name, x) => TL.scene.pile.fromPile(t, name, x), lent: name => TL.scene.pile.lent(t, name), tell() { for (const q of tallies.values()) { q.timers.forEach(clearTimeout); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
+      hints: () => { const m = store.get(HINTS + 'hints'); return m === 'on' || (m !== 'off' && !(+store.get(HINTS + 'games-finished') > 0)); }, at: where, film: shoot, into: (...a) => TL.scene.film.into(...a), from: (...a) => TL.scene.film.from(...a), doors: x => TL.scene.film.doors(t, x), room: x => TL.scene.room.draw(t, x), fromPile: (name, x) => TL.scene.pile.fromPile(t, name, x), lent: name => TL.scene.pile.lent(t, name), tell() { for (const q of tallies.values()) { q.timers.forEach(stop); if (q.over && q.timers.length) q.bump = Date.now() + 600; q.timers = []; q.at = q.to; } redraw(); },
       unpick() { picks = {}; redraw(); },
       copy(text) { try { if (root.navigator.clipboard) { root.navigator.clipboard.writeText(text).catch(() => {}); return true; } } catch (e) { /* the old way */ }
         const a = doc.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; doc.body.appendChild(a); a.select(); let ok = false; try { ok = doc.execCommand('copy'); } catch (e) { /* not here */ } a.remove(); return ok; },
       marked: key => marks.get(String(key)) || null,
-      mark(keys, look, ms, value) { if (rushing) { keys = [].concat(keys).filter(k => keeps(String(k))); if (!keys.length) { if (!telling) redraw(); return; } } const m = { look, value }, list = [].concat(keys).map(String); for (const k of list) marks.set(k, m); if (!telling) redraw(); setTimeout(() => { let had = false; for (const k of list) if (marks.get(k) === m) { marks.delete(k); had = true; } if (had && R.isConnected) redraw(); }, ms); },
+      mark(keys, look, ms, value) { if (rushing && tapDoes('mark', String([].concat(keys)[0])) === 'skip') { keys = [].concat(keys).filter(k => keeps(String(k))); if (!keys.length) { if (!telling) redraw(); return; } } const m = { look, value }, list = [].concat(keys).map(String); for (const k of list) marks.set(k, m); if (!telling) redraw(); wait(() => { let had = false; for (const k of list) if (marks.get(k) === m) { marks.delete(k); had = true; } if (had && R.isConnected) redraw(); }, ms, keeps(list[0] || '') ? null : 'mark', list[0]); },
       tips: tips(game),
-      get rolling() { return rolling; }, get rushed() { return rushed; }, get before() { return rolling ? rollFrom : null; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
+      get rolling() { return rolling; }, get rushed() { return rushed; }, get fast() { return !!fast; }, get before() { return rolling ? rollFrom : null; }, get drives() { const q = TL.table && TL.table.state && TL.table.state.session; return !q || q.role === 'host'; },
       clock: () => root.performance.now(),
       play: make, redraw, set(x) { Object.assign(t.v, x); redraw(); },
       pick(id, list) { picks[id] = list; },
@@ -409,7 +414,7 @@
       piece: (x, zone) => pieceOf(x, { name: zone || '' }, {}, 0), fx: list => effects(list),
       hold(on) { const was = holding; holding = !!on; if (was && !holding && o.onRelease) o.onRelease(); }, hurry: () => o.onHurry && o.onHurry(), urge() { if (!rushed) urge(); },
       measure: (key, inside) => measured.measure(key, inside), ruler: look => measured.ruler(look), flicked: key => { const q = flicks.get(key); return !!q && q.done; }, rolled: id => rolls.has(id) && !tosses.some(q => q.id === id),
-      camera: (view, x) => TL.camera.create(view, Object.assign({ speed: t.speed, reduced: () => !!(reducedQ && reducedQ.matches) }, x || {}, x && typeof x.moves === 'function' ? { moves: (from, to) => x.moves(from, to, t) } : null)),
+      camera: (view, x) => TL.camera.create(view, Object.assign({ speed: () => t.speed() * brisk('camera'), reduced: () => !!(reducedQ && reducedQ.matches) }, x || {}, x && typeof x.moves === 'function' ? { moves: (from, to) => x.moves(from, to, t) } : null)),
       // the one menu's rows: 'settings' | 'engine' (the engine's own rows; Undo comes first) | a part; look: of the rows the engine writes; icons: with their pictures
       menuRows: (rows, look, icons) => [].concat(...(rows.includes('engine') ? ['undo'] : []).concat(rows).map(r => (r === 'engine' || r === 'undo' ? (TL.menu ? TL.menu.items() : []).filter(x => !(S.goalsIn && x.id === 'achievements')).filter(x => (x.id === 'undo') === (r === 'undo')).map(x => ({ is: 'button', look, text: (icons ? x.icon + ' ' : '') + x.label, off: !!x.off, why: x.off || undefined, do: 'menu:' + x.id, key: 'menu-' + x.id })) : r === 'settings' ? [{ is: 'button', look, text: 'Settings', do: 'settings' }] : [r]))).filter(Boolean),
       menu: (rows, look, icons) => tiles(t.menuRows(rows, look, icons)),          // (menuRows: the same rows loose, for a game that adds something to them first)
@@ -528,7 +533,7 @@
       if (S.drawn) S.drawn(t);
       if (film && !film.on && !telling) roll();
       if (later.length && !telling) { const list = later; later = []; effects(list); }
-      launch(); party(); resumed(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling || comes ? null : cue(t)); if (rushing) hastens();
+      launch(); party(); resumed(); const cue = o.front ? S.frontCue : frame && S.cue; if (cue) cued((sheet && !live) || setting || rolling || comes ? null : cue(t)); if (rushing) hastens(); if (fast) quicken();
       rest();
     }
     // the page brought in line with the parts as they are now
@@ -556,10 +561,10 @@
     // films (scene-film.js); left: how the parts it moved stood when it ended, for the camera's copy if the table goes to another place right then
     let left = null;
     function shoot(name, x) { if (name === null) { cut(); return false; } if (t.still() && !(x.told && t.speed() >= .1)) return false; cut(); film = { name, x, on: null, settling: false }; if (!telling) redraw(); return true; }
-    function roll() {
-      const f = film, made = f.x.make ? f.x.make(where) : [], actors = made && t.still() ? made.map(a => Object.assign({}, a, { moves: [] })) : made, sp = t.speed(); f.k = 0; f.ts = actors ? (f.x.moments || []).map(([ms], i) => setTimeout(() => { if (film === f) { if (moments(f, i + 1)) redraw(); } }, ms * sp)) : []; f.on = actors ? TL.scene.film.play(R, actors, { find, draw: c.draw, css, speed: sp, high: f.x.high }) : { stop() {} };
-      const over = () => { f.settling = true; left = f.on.stop(); moments(f); telling++; try { if (f.x.landed) f.x.landed(t); } finally { telling--; } redraw(); left = null; if (film === f) f.timer = setTimeout(() => { if (film === f) wrap(); }, (f.x.settle || 0) * sp); };
-      f.timer = setTimeout(() => { if (film === f) over(); }, actors ? f.x.ms * sp : 0);
+    function roll() {          // (its clock is one that a touch can make faster: wait)
+      const f = film, made = f.x.make ? f.x.make(where) : [], actors = made && t.still() ? made.map(a => Object.assign({}, a, { moves: [] })) : made, sp = t.speed(); f.k = 0; f.ts = actors ? (f.x.moments || []).map(([ms], i) => wait(() => { if (film === f) { if (moments(f, i + 1)) redraw(); } }, ms * sp, 'film', f.name)) : []; f.on = actors ? TL.scene.film.play(R, actors, { find, draw: c.draw, css, speed: sp, high: f.x.high }) : { stop() {} };
+      const over = () => { f.settling = true; left = f.on.stop(); moments(f); telling++; try { if (f.x.landed) f.x.landed(t); } finally { telling--; } redraw(); left = null; if (film === f) f.timer = wait(() => { if (film === f) wrap(); }, (f.x.settle || 0) * sp, 'film', f.name); };
+      f.timer = wait(() => { if (film === f) over(); }, actors ? f.x.ms * sp : 0, 'film', f.name);
     }
     // (what happens on the table during a film, in its order; those that are left, when it is taken to its end)
     function moments(f, upTo = 99) { const list = f.x.moments || []; let shows = false; telling++; try { while (f.k < Math.min(upTo, list.length)) if (list[f.k++][1](t) !== false) shows = true; } finally { telling--; } return shows; }
@@ -572,24 +577,24 @@
       const end = t => { if (walk === w) w.waits = true; if (f.landed) f.landed(t); };
       if (t.still() || !shoot(w.name, Object.assign({}, f, { lets: true, landed: end }))) { telling++; try { for (const [, run] of f.moments || []) run(t); end(t); } finally { telling--; } if (!telling) redraw(); }          // (reduced motion, or no time at all: the step as it ends)
     }
-    function cut() { if (!film) return false; const f = film; film = null; clearTimeout(f.timer); (f.ts || []).forEach(clearTimeout); if (f.on) { const q = f.on.stop(); if (!f.settling) left = q; } return f; }
+    function cut() { if (!film) return false; const f = film; film = null; stop(f.timer); (f.ts || []).forEach(stop); if (f.on) { const q = f.on.stop(); if (!f.settling) left = q; } return f; }
     function wrap() { const f = cut(); if (!f) return; moments(f); if (!f.settling && f.x.landed) { telling++; try { f.x.landed(t); } finally { telling--; } } t.tell(); if (f.x.then) f.x.then(t); redraw(); left = null; }
     const bump = (x, q) => { q.bump = Date.now() + 600; x.classList.remove('bump'); void x.offsetWidth; x.classList.add('bump'); };
     // numbers that count up to what they are now
     function count() {
       for (const e of own('count')) {
         const p = nodes[+e.dataset.count].n, q = tallies.get(p.key) || { at: p.value, to: p.value, timers: [] }; tallies.set(p.key, q); if (p.value === q.to) continue;
-        q.timers.forEach(clearTimeout); q.timers = []; const from = q.to, d = p.value - from, n = p.down ? Math.abs(d) : d, up = d > 0 ? 1 : -1, step = typeof p.step === 'function' ? p.step(n) : p.step || 80; q.to = p.value; if (!(n > 0) || p.now || t.still()) { q.at = p.value; continue; }
+        q.timers.forEach(stop); q.timers = []; const from = q.to, d = p.value - from, n = p.down ? Math.abs(d) : d, up = d > 0 ? 1 : -1, step = typeof p.step === 'function' ? p.step(n) : p.step || 80; q.to = p.value; if (!(n > 0) || p.now || t.still()) { q.at = p.value; continue; }
         if (p.over) {
-          const t0 = Date.now() + (p.delay || 0) * t.speed(), ms = p.over * t.speed(), end = Date.now() + 1e4;
+          const t0 = Date.now() + (p.delay || 0) * t.speed(), ms = p.over * t.speed() * brisk('count', p.key), end = Date.now() + 1e4;
           const run = () => { const u = Math.max(0, Math.min(1, (Date.now() - t0) / ms)), x = R.querySelector(`[data-count][data-key="${CSS_ESC(p.key)}"]`); q.at = Math.round(from + up * n * (1 - Math.pow(1 - u, 3))); if (u >= 1 || Date.now() > end) q.timers = []; else q.timers = [setTimeout(run, 16)]; if (!x) return;
             x.innerHTML = c.counted(Object.assign({}, p, { value: q.at })); if (u >= 1) { bump(x, q); } };
           q.at = from; q.over = true; q.timers = [setTimeout(run, 0)]; e.innerHTML = c.counted(p); continue;
         }
-        q.at = from; for (let k = 1; k <= n; k++) q.timers.push(setTimeout(() => {
+        q.at = from; for (let k = 1; k <= n; k++) q.timers.push(wait(() => {
           q.at = from + up * k; if (k === n) q.timers = []; const x = R.querySelector(`[data-count][data-key="${CSS_ESC(p.key)}"]`); if (!x) return;
           x.innerHTML = c.counted(Object.assign({}, p, { value: q.at })); bump(x, q);
-        }, (p.delay || 0) + (k - 1) * step));
+        }, (p.delay || 0) + (k - 1) * step, 'count', p.key));
         e.innerHTML = c.counted(p);
       }
     }
@@ -649,46 +654,79 @@
     }
     // what happens by itself at this moment of the game
     const cues = new Map();          // (key: its timer, for each that has started)
-    const calm = () => { for (const q of cues.values()) clearTimeout(q.timer); cues.clear(); };
+    const calm = () => { for (const q of cues.values()) stop(q.timer); cues.clear(); };
     function cued(list) {
       const all = [].concat(list || []).filter(Boolean), gone = [...cues.keys()].filter(k => !all.some(q => q.key === k)), come = all.filter(q => !cues.has(q.key));
       if (rushing && (!all.some(q => !q.waits) || --rushing <= 0)) rushing = 0;
       if (!gone.length && !come.length) return;
-      for (const k of gone) { clearTimeout(cues.get(k).timer); cues.delete(k); } R.parentNode && R.querySelectorAll('.t-bits:not(.high)').forEach(b => b.remove());
+      for (const k of gone) { stop(cues.get(k).timer); cues.delete(k); } R.parentNode && R.querySelectorAll('.t-bits:not(.high)').forEach(b => b.remove());
       for (const q of come) {
         const me = {}; cues.set(q.key, me); if (q.sound) t.sound(q.sound); if (q.fx) effects(q.fx);
         const n = typeof q.move === 'function' ? Object.assign({}, q, { move: q.move() || undefined }) : q, act = ACTS.find(a => n[a] !== undefined);
         if (!act) continue;
         const go = () => { if (!R.isConnected || cues.get(q.key) !== me) return; if (away()) { cues.delete(q.key); return; } if (o.busy && o.busy()) { me.timer = setTimeout(go, 400); return; } run({ n, act }, null, true); };          // (it waits behind the engine's own screens: the game log, playing online)
-        me.go = go; me.waits = !!q.waits; me.moves = act !== 'run'; me.front = !!o.front; me.timer = setTimeout(go, rushing && hurries(me) ? 0 : q.ms || 0);
+        me.go = go; me.waits = !!q.waits; me.moves = act !== 'run'; me.front = !!o.front; me.key = q.key; me.least = q.least || 0; me.timer = wait(go, rushing && hurries(me) ? me.least : q.ms || 0, me.waits || me.front ? null : me.moves ? 'move' : 'cue', q.key, me.least);
       }
     }
     // a touch does not wait for what still moves (S.rush). Says whether there was anything to wait for
     let rushing = 0, rushed = false; const HASTE = S.rush === false ? null : S.rush || {}, MANY = 60;          // (MANY: what goes on for ever by itself is not chased for ever)
-    const keeps = k => !!(HASTE && HASTE.keeps && HASTE.keeps(k)), hurries = q => !!q.go && !q.waits && !q.front && (!q.moves || !!HASTE.moves);
+    const keeps = k => !!(HASTE && HASTE.keeps && HASTE.keeps(k)), hurries = q => !!q.go && !q.waits && !q.front && (!q.moves || !!HASTE.moves) && tapDoes(q.moves ? 'move' : 'cue', q.key) === 'skip';
     // what moves by itself and comes to an end: not a sprite, nor the party, nor a note, nor a change of colour or size as the theme has it
-    function hastens() {
-      let n = 0; if (!R.getAnimations) return n;
+    function passing() {
+      const list = []; if (!R.getAnimations) return list;
       for (const a of R.getAnimations({ subtree: true })) {
-        const e = a.effect && a.effect.target, time = a.effect && a.effect.getComputedTiming(); if (!e || !time || !isFinite(time.endTime) || a.playState === 'finished' || a.playState === 'idle' || (a.transitionProperty && !e.closest('.t-loose')) || e.closest('.t-sprite, .t-bits, .t-win, .t-toast, .t-film')) continue;
+        const e = a.effect && a.effect.target, time = a.effect && a.effect.getComputedTiming(); if (!e || !time || !isFinite(time.endTime) || a.playState === 'finished' || a.playState === 'idle' || (a.transitionProperty && !e.closest('.t-loose')) || e.closest('.t-sprite, .t-bits, .t-win, .t-toast')) continue;
+        if (e.closest('.t-film')) { if (film) list.push([a, 'film', film.name, time]); continue; }
         if (a.animationName && !/^t-turn/.test(a.animationName) && !(HASTE.also && e.matches(HASTE.also))) continue;          // (t-turn…: a card that turns up, scene-sides.js)
-        if (time.endTime - (a.currentTime || 0) > 90) n++; try { a.finish(); } catch (x) { /* it never began */ }
+        const on = e.closest('[data-piece], [data-key]'); list.push([a, 'fly', on ? on.dataset.piece || on.dataset.key : '', time]);
       }
+      return list;
+    }
+    function hastens() {
+      let n = 0;
+      for (const [a, kind, key, time] of passing()) { if (kind === 'film' || tapDoes(kind, key) !== 'skip') continue; if (time.endTime - (a.currentTime || 0) > 90) n++; try { a.finish(); } catch (x) { /* it never began */ } }
       return n;
     }
+    // ---- faster instead of at once (rush: mine, theirs) ----
+    // whose turn it is for this screen: another player's, when nobody here may act
+    const theirs = () => !!frame && !o.front && !frame.over && !!(frame.active || []).length && !frame.active.some(i => (frame.mine || []).includes(i));
+    const tapDoes = (kind, key) => { const w = HASTE && (theirs() ? HASTE.theirs : HASTE.mine); return (typeof w === 'function' ? w({ kind, key }, t) : w) || 'skip'; };
+    let fast = null; const SPEED = (HASTE && HASTE.speed) || 2, brisk = (kind, key) => (fast && tapDoes(kind, key) === 'faster' ? 1 / SPEED : 1), whose = () => (frame ? [playing, frame.over, frame.active].join() : '');
+    // a timer that a touch can make faster. kind: as above; null: never (it is to be read). least: not sooner than this, whatever is touched
+    const clocks = new Set(), stop = q => { if (q && q.arm) { clearTimeout(q.id); clocks.delete(q); } else clearTimeout(q); };
+    function wait(run, ms, kind, key, least) {
+      const q = { kind, key, least: least || 0, quick: false }; q.arm = left => { clearTimeout(q.id); q.at = Date.now(); q.ms = left; q.id = setTimeout(() => { clocks.delete(q); run(); }, left); }; clocks.add(q);
+      const b = kind ? brisk(kind, key) : 1; q.quick = b < 1; q.arm(q.quick ? Math.max(ms * b, Math.min(ms, q.least)) : ms); return q;
+    }
+    const sooner = (q, over) => { const gone = Date.now() - q.at, left = Math.max(0, Math.min(q.ms - gone, Math.max((q.ms - gone) / over, q.least - gone))); q.least = Math.max(0, q.least - gone); q.arm(left); };
+    // what moves now and may go faster does; says whether there was anything
+    function quicken() {
+      let n = 0; for (const q of [...clocks]) if (q.kind && tapDoes(q.kind, q.key) === 'faster') { n++; if (!q.quick) { q.quick = true; sooner(q, SPEED); } }
+      for (const [a, kind, key] of passing()) if (tapDoes(kind, key) === 'faster') { n++; if (a.playbackRate === 1) try { a.updatePlaybackRate(SPEED); } catch (x) { /* not here: it ends at its own pace */ } }
+      return n;
+    }
+    function faster() {
+      const other = theirs(), moves = other && tapDoes('move') === 'faster'; if (!quicken() && !moves) return false;
+      if (!fast) { fast = { who: whose(), other }; if (moves && o.onFast) o.onFast(SPEED); if (!other) settles(); } return true;
+    }
+    function slower() { if (!fast) return; fast = null; if (o.onFast) o.onFast(1); }
+    // (in a turn of one's own it lasts until all lies still)
+    function settles() { setTimeout(() => { if (!fast || fast.other) return; if (!R.isConnected || (!passing().length && ![...clocks].some(q => q.kind))) slower(); else settles(); }, 200); }
     function rush() {
-      if (!HASTE || (!frame && !o.front) || film || walk || rushing || (HASTE.when && !o.front && !HASTE.when(t))) return false;
-      let n = 0, seen = true; for (const q of cams.values()) if (q.go.hurry()) n++;
-      n += hastens(); let had = false; for (const k of [...marks.keys()]) if (!keeps(k)) { marks.delete(k); had = true; }
-      for (const q of tosses.slice()) if (q.go && Date.now() - q.at > 300) { n++; seen = false; landed(q); }
-      const now = seen ? [...cues.values()].filter(hurries) : []; if (now.length) { rushing = MANY; for (const q of now) { clearTimeout(q.timer); q.timer = setTimeout(q.go, 0); } }
-      const counting = [...tallies.values()].some(q => q.timers.length);
-      if (counting) t.tell(); else if (had) redraw(); return !!(n || had || now.length || counting);
+      if (!HASTE || (!frame && !o.front) || rushing || (HASTE.when && !o.front && !HASTE.when(t))) return false;
+      const sped = faster(); if (film || walk) return false;
+      let n = 0, seen = true; for (const [k, q] of cams) if (tapDoes('camera', k) === 'skip' && q.go.hurry()) n++;
+      n += hastens(); let had = false; for (const k of [...marks.keys()]) if (!keeps(k) && tapDoes('mark', k) === 'skip') { marks.delete(k); had = true; }
+      for (const q of tosses.slice()) if (q.go && Date.now() - q.at > 300 && tapDoes('dice') === 'skip') { n++; seen = false; landed(q); }
+      const now = seen ? [...cues.values()].filter(hurries) : []; if (now.length) { rushing = MANY; for (const q of now) if (q.timer && q.timer.arm) sooner(q.timer, Infinity); }
+      const counting = [...tallies].some(([k, q]) => q.timers.length && tapDoes('count', k) === 'skip');
+      if (counting) t.tell(); else if (had) redraw(); return !!(n || had || now.length || counting || sped);
     }
     // a touch on nothing while a computer player thinks: its next move now (only that one: each is there to be seen)
     function urge() {
       if (!HASTE || !frame || o.front || t.ending || rolling || (HASTE.when && !HASTE.when(t))) return;
-      const q = [...cues.values()].find(x => x.go && !x.waits && x.moves); if (q) { clearTimeout(q.timer); q.go(); } else if (o.onUrge) o.onUrge();
+      if (tapDoes('move') === 'faster') return;          // (it goes faster already: rush)
+      const q = [...cues.values()].find(x => x.go && !x.waits && x.moves); if (q) { if (q.timer && q.timer.arm && q.timer.least > Date.now() - q.timer.at) { sooner(q.timer, Infinity); return; } stop(q.timer); q.go(); } else if (o.onUrge) o.onUrge();
     }
     // (behind the main menu: nothing goes on by itself there)
     const away = () => { for (let e = R; e; e = e.parentElement) if (e.style.display === 'none') return true; return false; };
@@ -745,9 +783,9 @@
     function render(f) {
       const text = JSON.stringify(f.view), outside = !making && text !== last, was = f.playing === playing && frame ? t.view : null;
       if (outside && rolling) settle();
-      if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); for (const q of tallies.values()) q.timers.forEach(clearTimeout); tallies.clear(); shows.clear(); tosses.slice().forEach(catches); rolls.clear(); if (hand && hand.held) hand.held.stop(); hand = null; cut(); covering = null; waited = false; }
+      if (f.playing !== playing) { playing = f.playing; for (const k of Object.keys(t.v)) delete t.v[k]; Object.assign(t.v, typeof S.vars === 'function' ? S.vars() : S.vars); for (const q of tallies.values()) q.timers.forEach(stop); tallies.clear(); shows.clear(); tosses.slice().forEach(catches); rolls.clear(); if (hand && hand.held) hand.held.stop(); hand = null; cut(); covering = null; waited = false; }
       if (f.viewer >= 0) covering = null;
-      frame = f; last = text; sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
+      frame = f; last = text; if (fast && fast.who !== whose()) slower(); sync(f); if (!making && !away()) gone = false; if (outside) resting = null; t.over = !!(game.isOver && f.view && f.over);
       if (S.zones) t.view = Object.assign({}, f.view, { zones: S.zones(f.view, t) });
       if (outside) { const others = game.atOnce === true && was && TL.table && TL.table.state && TL.table.state.session;          // (people who act at once: somebody else's move leaves what this one has picked, or is reading)
         const stays = !!sheet && !!was && f.n > so && /^(menu|how|help|helps)$/.test(sheet.name);          // (the menu and How to play are about no card on the table: a computer's move that was on its way doesn't shut them)
@@ -791,7 +829,7 @@
     function launch() {
       for (const q of tosses.filter(q => !q.at)) {
         const dice = diceOf(n => !q.keys || q.keys.map(String).includes(String(n.key))); q.at = Date.now();
-        if (dice.length) q.go = q.quick && !q.flung ? TL.scene.dice.spin(R, dice, { speed: t.speed(), sound: t.sound }) : TL.scene.dice.toss(R, dice, { from: q.from, start: q.start, flung: q.flung, speed: t.speed(), sound: t.sound });
+        if (dice.length) q.go = q.quick && !q.flung ? TL.scene.dice.spin(R, dice, { speed: t.speed() * brisk('dice'), sound: t.sound }) : TL.scene.dice.toss(R, dice, { from: q.from, start: q.start, flung: q.flung, speed: t.speed() * brisk('dice'), sound: t.sound });
         q.timer = setTimeout(() => landed(q), q.go ? q.go.ms : (q.ms || 0) * t.speed());
       }
     }
@@ -919,7 +957,8 @@
     R.addEventListener('pointerup', drop); R.addEventListener('pointercancel', drop); R.addEventListener('lostpointercapture', e => { if (hand && hand.held && e.pointerId === hand.id) letGo(e, false); });
     R.addEventListener('click', e => {
       if (skip) { skip = false; return; }
-      const h = at(e); if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); onward(); return; } if (!h && walk && !sheet && !note) { onward(); return; } if (!h) { if (sheet || note || (rushed && HASTE.alone)) return; if (S.nothing) S.nothing(t, e); else t.urge(); return; }          // (beside a first-time tip nothing goes on: it is read first)
+      const h = at(e); if (film && !film.settling && tapDoes('film', film.name) === 'faster' && !h) return;          // (the touch made it faster)
+      if (film && !(film.x.lets && h && !(nodes[+h.dataset.n].n.self && e.target !== h))) { wrap(); onward(); return; } if (!h && walk && !sheet && !note) { onward(); return; } if (!h) { if (sheet || note || (rushed && HASTE.alone)) return; if (S.nothing) S.nothing(t, e); else t.urge(); return; }          // (beside a first-time tip nothing goes on: it is read first)
       const x = nodes[+h.dataset.n]; if (!x || (x.n.self && e.target !== h)) return;
       run(x, e);
     });

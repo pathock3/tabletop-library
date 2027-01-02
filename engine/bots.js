@@ -92,13 +92,17 @@
   class Driver {
     constructor(o = {}) { this.speed = o.speed || 1; this.timer = null; this.paused = false; this.pending = null; this.random = o.random || Math.random; }
     think(level) { const [lo, hi] = THINK[level] || THINK[like(level)] || THINK.easy; return (lo + this.random() * (hi - lo)) / this.speed; }
-    schedule(fn, level, ms) {
+    // least: no touch makes it move sooner than this (what it did last has to be seen). fast: it goes so many times as fast already
+    schedule(fn, level, ms, least, fast = 1) {
       this.cancel();
-      this.pending = { fn, level, ms: ms === undefined ? this.think(level) : ms };
+      this.pending = { fn, level, ms: ms === undefined ? this.think(level) : ms, least: least || 0, fast };
+      if (fast > 1) this.pending.ms = Math.max(this.pending.ms / fast, Math.min(this.pending.ms, this.pending.least));
       if (!this.paused) this.arm();
     }
-    arm() { const p = this.pending; if (!p) return; this.timer = setTimeout(() => { this.timer = null; const f = this.pending && this.pending.fn; this.pending = null; if (f) f(); }, p.ms); }
-    now() { if (!this.timer || this.paused) return false; clearTimeout(this.timer); this.timer = null; const f = this.pending && this.pending.fn; this.pending = null; if (f) f(); return true; }          // (no more thinking)
+    arm() { const p = this.pending; if (!p) return; p.at = Date.now(); this.timer = setTimeout(() => { this.timer = null; const f = this.pending && this.pending.fn; this.pending = null; if (f) f(); }, p.ms); }
+    now() { if (!this.timer || this.paused) return false; clearTimeout(this.timer); this.timer = null; const p = this.pending, gone = p ? Date.now() - p.at : 0; if (p && p.least > gone) { p.ms = Math.min(p.least, p.ms) - gone; p.least -= gone; this.arm(); return true; } const f = this.pending && this.pending.fn; this.pending = null; if (f) f(); return true; }          // (no more thinking)
+    // what is left of its wait goes so many times as fast
+    faster(x) { const p = this.pending; if (!this.timer || this.paused || !p || p.fast >= x) return; clearTimeout(this.timer); const gone = Date.now() - p.at; p.ms = Math.max(0, Math.min(p.ms - gone, Math.max((p.ms - gone) / x, p.least - gone))); p.least = Math.max(0, p.least - gone); p.fast = x; this.arm(); }
     pause() { this.paused = true; if (this.timer) { clearTimeout(this.timer); this.timer = null; } }
     resume() { this.paused = false; if (this.pending && !this.timer) this.arm(); }
     cancel() { if (this.timer) clearTimeout(this.timer); this.timer = null; this.pending = null; }

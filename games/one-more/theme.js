@@ -51,6 +51,8 @@ const OneMoreTheme = String.raw`
 .well { position: relative; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * .1); border: 2px dashed rgba(150,128,255,.25); }
 .zdraw .well { border-color: rgba(150,128,255,.35); }
 .zdraw.can .well { border-style: solid; border-color: rgba(255,179,71,.75); box-shadow: 0 0 22px -2px rgba(255,150,40,.4); }
+.zdraw.first .well { border-color: var(--c); animation: yours 1.1s ease-in-out infinite alternate; } .zdraw.first .zcount, .zdraw.first .zcount b { color: var(--c); }
+@keyframes yours { from { box-shadow: 0 0 0 3px var(--c), 0 0 18px 2px var(--c); } to { box-shadow: 0 0 0 6px var(--c), 0 0 46px 12px var(--c); } }
 .stackedge { position: absolute; left: 3%; right: 3%; top: calc(100% - 2px); height: var(--t, 0px); border-radius: 0 0 5px 5px; background: repeating-linear-gradient(180deg, #2a2070 0 1px, #120d3b 1px 2.5px); box-shadow: 0 6px 12px rgba(0,0,0,.5); transition: height .3s; }
 .zdraw .zcount { margin-top: 14px; }
 .zcount { font-size: 15px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }

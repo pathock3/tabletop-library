@@ -37,6 +37,10 @@
                                              of the list is one, and each comes over
    A legal move with ui.auto (milliseconds) is made by the table itself after that pause, unless something else happened
    first (a boom that clears itself); with ui.guard, a touch in the first moments after it appears is ignored (tabletop.js).
+   botWait(state, seat, level) -> ms       how long a computer player takes over its next move (without it: modules/bots.js decides); botLeast(state, seat, level, fast) -> ms:
+                                           no touch makes it move sooner than this, for what has to be seen first (fast: 1, or how many times as fast its
+                                           turn already goes, and so what flies on the table: scene.js, rush)
+   endWait(state) -> ms                    from the last move to the end screen (700), for a game whose pieces are still on their way
    Play again hands the finished game's result to the next game's setup as o.previous (a rematch's seating order).
      rematch: true                           a new game from the main menu gets o.previous too, when it is played by the same players in
                                              the same seats as the last game that was finished (a computer at another level is still the
@@ -95,7 +99,7 @@
     const shell = TL.shell.create(el, { game: G, store, home: o.home === undefined ? '../index.html' : o.home, build, onMenu: () => openMenu() });
     // the table is the engine's (tabletop.js), in its own layout or in the game's (G.table, scene.js). OWN: what that layout says about itself.
     const Table = TL.tabletop, OWN = G.table || null;
-    const ownOpts = () => (OWN ? { busy: () => shell.busy(), onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onUrge: () => urge(), onRelease: () => tick(), onAgain: a => newGame(players(), { options: (splitOn() && a && a.options) || (save && save.opts && save.opts.options), level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat) } : {});
+    const ownOpts = () => (OWN ? { busy: () => shell.busy(), onMenu: id => openMenu(typeof id === 'string' ? id : undefined), onSettings: () => openSettings(), onHurry: () => hurry(), onUrge: () => urge(), onFast: x => { haste = x; if (x > 1) for (const d of Object.values(drivers)) d.faster(x); }, onRelease: () => tick(), onAgain: a => newGame(players(), { options: (splitOn() && a && a.options) || (save && save.opts && save.opts.options), level: save && save.opts && save.opts.level, split: save && save.split }), onHome: () => toStart(), onPlay: (mv, seat) => playNow(mv, seat) } : {});
     // a move made at once, its answer straight back (a game's own screen that goes on with what the move did: api.play)
     function playNow(mv, from) {
       if (!state || !mayMove() || coverFor !== null || screen !== 'table') return { ok: false, error: 'not now' };
@@ -343,7 +347,7 @@
       const previous = G.result(state);
       if (G.rematch && !visiting()) store.setJSON('last', { who: sameSeats(players()), previous });
       const lvDone = camp && save.opts && save.opts.level ? (camp.levels || []).find(l => l.id === save.opts.level) : null, beat = R.news && R.news.some(x => / beaten$/.test(x)) && lvDone && lvDone.story && lvDone.story.after;
-      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (table.end && G.table.end !== false ? (r, x) => table.end(R, x) : () => { ending = true; return shell.end(R).then(a => { ending = false; return a; }); })(R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) })).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), 700);
+      setTimeout(() => (beat ? shell.story(lvDone.story.after, { title: lvDone.name, art: lvDone.story.art, last: 'OK' }) : Promise.resolve()).then(() => (table.end && G.table.end !== false ? (r, x) => table.end(R, x) : () => { ending = true; return shell.end(R).then(a => { ending = false; return a; }); })(R, { result: G.result(state), names: names(), news: R.news || [], level: save.opts && save.opts.level, options: save.opts && save.opts.options, campaign: C, camp, players: players(), sound: (n, x) => TL.sound && TL.sound.play(n, x) })).then(a => { if (a === 'again') newGame(players(), { previous, options: save.opts && save.opts.options, level: save.opts && save.opts.level, split: save.split }); else if (a === 'home') toStart(); else if (a && a.action === 'new') newGame(a.players || players(), { previous, options: a.options, level: a.level, split: save.split }); }), G.endWait ? G.endWait(state) : 700);
     }
     function defaultResult() {
       const r = G.result(state) || {}, w = [].concat(r.winner !== undefined ? r.winner : r.winners || []);
@@ -352,6 +356,7 @@
     }
 
     // ---- computer players ----
+    let haste = 1;          // (a touch made another player's turn go faster: scene.js, rush)
     let held = null;          // a computer player's move that a game's own screen holds until a tap (pauseBefore)
     function tick() {
       if (screen !== 'table' || passive || !state || G.isOver(state) || coverFor !== null) return;
@@ -371,7 +376,7 @@
           if (table.pauseBefore && table.pauseBefore(mv, i)) { held = { seat: i, mv, state }; render(); return; }          // the screen holds this move until a tap
           const r = TL.apply(G, state, i, mv);
           if (r.ok) commit(r, mv, i);
-        }, players()[i].level, G.botWait ? G.botWait(state, i, players()[i].level) : undefined);
+        }, players()[i].level, G.botWait ? G.botWait(state, i, players()[i].level) : undefined, G.botLeast ? G.botLeast(state, i, players()[i].level, haste) : 0, haste);
         if (!G.realtime) break;                   // one computer at a time in a turn-based game
       }
     }

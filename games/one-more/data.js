@@ -70,17 +70,22 @@ const GAME_DATA = {
 
   // Milliseconds. Only animations and a computer's moves use these; nothing else moves on its own.
   pace: {
-    botStart: 350,        // a computer starts its turn this long after the turn reaches it
+    botStart: 900,        // a computer starts its turn this long after the turn reaches it: your own gems have landed by then (350 at the least, when you tap)
+    botStartLeast: 350,
     // a computer digs as a person would (Patrick, January 2, 2027): quickly while it is an easy choice, slower as the moment to stop comes near, and a pause before its last card.
-    botDraw: 320,         // an easy choice
+    botDraw: 450,         // an easy choice: each card lands before the next one leaves
     botNear: [1700, 850, 480],      // the last card before it would bank, the one before that, and the one before that: this long with botStakes gems or more at risk, less with fewer
     botStakes: 4,         // (and from here on it says something before that last card: says.think)
-    botSave: 450,         // from its last draw to saving
-    afterSave: 450,       // after a person saves, before a computer next to them starts
+    // "It needs to hit the table and pause for, at least half a second" (Patrick, January 1, 2027): from its last card leaving the pile to saving: landMs in the air, and then it lies there.
+    // A tap makes a rival's turn go faster, in the air and on the table, but a card (or a boom) always lies there for restMs before it is saved or cleared away
+    botSave: 1200, landMs: 430, restMs: 520,
+    // a tap meant to hurry a computer must not dig for you: one this soon after it saved, or this soon after such a tap, does nothing (the second only in the first moments of your turn)
+    turnGuardMs: 300, skipGuardMs: 350, turnFreshMs: 800,
     boomAutoMs: 1100,     // after a boom shows (yours or a computer's), the table clears itself this long afterwards: nobody has to tap
-    reachMs: 750,         // the gem that wins the race lies there this long, then all of them are banked by themselves and the game is won
+    reachMs: 1100,        // the gem that wins the race lies there this long, then all of them are banked by themselves and the game is won
     boomGuardMs: 450,     // taps this soon after a boom are ignored, so a fast digger does not skip the boom by accident
-    overDelay: 1100,      // from the last save to the game-over screen
+    overDelay: 250,       // from the last gem landing in the winner's pile to the game-over screen
+    gemFly: 550,          // one gem on its way to a pile
     countStep: 85,        // between gems landing in a pile (the score counts up with them)
   },
 

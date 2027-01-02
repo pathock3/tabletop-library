@@ -53,7 +53,7 @@ A move with no hint can't be made on the table, so test that every legal move ha
 
 ## Computer players
 
-`engine/bots.js`. A game on the five levels: `spec/rivals.md`, and a new game starts there. Otherwise Easy, Medium and Hard. A game's own (`bots: { easy, medium, hard }`) see only their view. Without them, Easy plays any legal move, and Medium and Hard look one move ahead with `score(s, seat)`, guessing at what is hidden. `levels` renames them. They play at a human pace; `botWait(s, seat, level)` sets the game's own.
+`engine/bots.js`. A game on the five levels: `spec/rivals.md`, and a new game starts there. Otherwise Easy, Medium and Hard. A game's own (`bots: { easy, medium, hard }`) see only their view. Without them, Easy plays any legal move, and Medium and Hard look one move ahead with `score(s, seat)`, guessing at what is hidden. `levels` renames them. They play at a human pace; `botWait(s, seat, level)` sets the game's own, and `botLeast` what a tap may not shorten (`spec/taps.md`).
 
 ## Sound
 

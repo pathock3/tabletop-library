@@ -65,7 +65,7 @@ const OneMoreTable = (() => {
       { name: 'gone', on: 'well-boom', up: true, items: g.gone, lay: () => ({ x: 0, y: 0, z: 1, op: 0 }) },
       { name: 'table', on: 'middle', up: true, items: shown, lay(i, n, b) { const up = band(b.h), q = t.lay.rows(i, n, Object.assign({}, b, { h: b.h - up }), { up: 6 }); return Object.assign(q, { y: q.y + up / 2, z: 200 + i }); } },
     ].concat(g.order.map((seat, k) => ({ name: 'saved@' + seat, on: 'pile-' + seat, up: true, items: g.safe[k], lay: (i, n, b, id) => Object.assign(heap(b.w * .18, b.h * .16, 26)(i, n, b, id), { s: Math.min(b.w / b.cw, b.h / b.ch) * .8, z: 100 + i }) }))),
-    { look: 'cards', key: 'cards', pace: (id, from, to, k) => (to === 'draw' ? { ms: 700, delay: chance(id, 5) * 320, hop: false } : to[0] === 's' ? { ms: 550, delay: k * step } : to === 'booms' || to === 'lost' ? { ms: 500, delay: k * 35 } : { ms: 420, hop: !g.boom || id !== g.boom.card }) });
+    { look: 'cards', key: 'cards', pace: (id, from, to, k) => (to === 'draw' ? { ms: 700, delay: chance(id, 5) * 320, hop: false } : to[0] === 's' ? { ms: D.pace.gemFly, delay: k * step } : to === 'booms' || to === 'lost' ? { ms: 500, delay: k * 35 } : { ms: 420, hop: !g.boom || id !== g.boom.card }) });
   }
   const pieces = { '*': (p, t) => { const b = t.view.phase === 'boomed' && p.zone === 'table', boom = isBoom(p.id); return t.card(null, { front: face(t, p.id), back: { back: t.art('back') }, look: [colour(p.id), b ? (boom ? 'bang' : 'lost') : p.zone === 'table' ? 'atrisk' : ''].filter(Boolean).join(' ') }); } };
 
@@ -84,7 +84,7 @@ const OneMoreTable = (() => {
         t.row(t.menuButton('mbtn', { do: 'menu' }), 'topbar'),
         t.grid(g.order.map((s, k) => seat(t, g, s, k)), `seats n${g.order.length}${d.tight ? ' tight' : ''}`),
         t.grid([
-          t.col([t.box(t.box(null, { look: 'stackedge', style: { '--t': thick.toFixed(1) + 'px' } }), { look: 'well', key: 'well-draw' }), t.text(`**${g.draw.length}** ${g.draw.length === 1 ? 'card' : 'cards'}`, 'zcount')], { look: 'zone zdraw' + (can && t.can('draw') ? ' can' : ''), key: 'draw', label: 'Draw pile', run: t => touch(t, 'draw') }),
+          t.col([t.box(t.box(null, { look: 'stackedge', style: { '--t': thick.toFixed(1) + 'px' } }), { look: 'well', key: 'well-draw' }), t.text(`**${g.draw.length}** ${g.draw.length === 1 ? 'card' : 'cards'}`, 'zcount')], { look: 'zone zdraw' + (can && t.can('draw') ? (n ? ' can' : ' can first') : ''), style: { '--c': colourOf(v.turn) }, key: 'draw', label: 'Draw pile', run: t => touch(t, 'draw') }),
           t.box(g.boom ? t.box(t.text('BOOM!', 'big'), { look: 'banner', key: 'banner' }) : null, { look: 'zone ztable' + (n ? ' has' : ''), key: 'middle' }),
           t.col([t.box(null, { look: 'well', key: 'well-boom' }), t.text(`**${c.boomsOut}** / ${c.boomTotal} ${c.boomTotal === 1 ? 'boom' : 'booms'}`, 'zcount'), t.row(Array.from({ length: c.boomTotal }, (_, i) => t.box(null, i < c.boomsOut ? 'pip lit' : 'pip')), 'pips')], 'zone zboom'),
         ], 'felt'),
@@ -95,16 +95,23 @@ const OneMoreTable = (() => {
     ], t.still() ? 'table calm' : 'table');
   }
 
+  // your turn has only just come from a computer, and this tap was still meant to hurry it: it must not dig for you
+  function early(t) {
+    const P = D.pace, now = t.clock(), since = now - (t.v.came === undefined ? -1e9 : t.v.came); if (since < P.turnGuardMs) { t.v.skip = now; return true; }
+    return since < P.turnFreshMs && now - (t.v.skip === undefined ? -1e9 : t.v.skip) < P.skipGuardMs;
+  }
   // ---------------- touches: anywhere on the table answers ----------------
   function touch(t, what) {
     const v = t.view; if (v.over) return;
-    if (isBot(t, v.turn) && !t.v.hold && v.phase === 'turn') { t.hurry(); return; }          // while the computer plays: to the end of its turn
-    if (v.phase === 'boomed') { if (t.clock() - (t.v.boomAt || -1e9) >= D.pace.boomGuardMs) { t.tell(); if (t.frame.moves.length) t.play({ move: 'next' }); } return; }          // (a tap right after a boom was meant for one more card)
+    if (isBot(t, v.turn) && !t.v.hold && v.phase === 'turn') { t.v.skip = t.clock(); return; }          // while the computer plays: it goes faster (rush), and nothing else
+    if (v.phase === 'boomed') { if (isBot(t, v.turn)) t.v.skip = t.clock(); if (t.clock() - (t.v.boomAt || -1e9) >= D.pace.boomGuardMs) { t.tell(); if (t.frame.moves.length) t.play({ move: 'next' }); } return; }          // (a tap right after a boom was meant for one more card)
     if (t.v.hold) { t.v.hold = false; t.tell(); t.hold(false); return; }
-    if (what === 'draw' && t.can('draw')) t.play({ move: 'dig' }); else if (what === 'bank' && v.zones.dug.items.length && t.frame.moves.length) t.play({ move: 'bank' });
+    if (what === 'draw' && t.can('draw') && !early(t)) t.play({ move: 'dig' }); else if (what === 'bank' && v.zones.dug.items.length && t.frame.moves.length) t.play({ move: 'bank' });
   }
 
-  // ---------------- what just happened: the line at the bottom, the flash of a boom, the wait after a computer banks ----------------
+  // ---------------- what just happened: the line at the bottom, the flash of a boom, the wait between two computers ----------------
+  // the turn has gone to a person: said after what the one before them did
+  const next = (t, from) => { const v = t.view; if (v.over || isBot(t, v.turn) || v.turn === from) return ''; if (isBot(t, from)) t.v.came = t.clock(); return ' ' + who(t, v.turn, 'Your turn!', 'is next.'); };
   function told(t, before) {
     if (!before || !before.zones || before.order.join() !== t.view.order.join()) return;
     const a = read(before), b = read(t.view), v = t.view;
@@ -115,11 +122,11 @@ const OneMoreTable = (() => {
     }
     const k = b.safe.findIndex((x, i) => x.length > a.safe[i].length);
     if (k >= 0) {
-      const s = b.order[k], n = b.safe[k].length - a.safe[k].length; if (!(before.reached && b.over)) t.v.note = who(t, s, `You banked ${n}.`, `banked ${n}.`) + (again ? news : '');
-      if (isBot(t, s) && !b.over) { t.v.hold = true; t.hold(true); }          // a computer has banked: the next player goes on after a tap
+      const s = b.order[k], n = b.safe[k].length - a.safe[k].length; if (!(before.reached && b.over)) t.v.note = who(t, s, `You banked ${n}.`, `banked ${n}.`) + (again ? news : '') + next(t, s);
+      if (isBot(t, s) && isBot(t, v.turn) && !b.over) { t.v.hold = true; t.hold(true); }          // a computer has banked and another one is next: it goes on after a tap. A person just plays
       if (again) shuffled(); return;
     }
-    if (a.phase === 'boomed' && b.phase !== 'boomed') { if (again) { t.v.note = (t.v.note || '') + news; shuffled(); } return; }
+    if (a.phase === 'boomed' && b.phase !== 'boomed') { const s = before.turn; t.v.note = (t.v.note || '') + (again ? news : '') + next(t, s); if (t.v.came !== undefined) t.v.came -= D.pace.turnGuardMs; if (again) shuffled(); return; }          // (the boom has been there to be seen)
     if (v.reached) { t.v.note = `${who(t, v.turn, 'You have', 'has')} ${v.target} gems!`; return; }          // (the last gem lands, then all of them are banked by themselves)
     if (b.table.length > a.table.length) { if (!isBot(t, v.turn)) t.v.note = ''; if (again) { t.v.note = news.trim(); shuffled(); } }
   }
@@ -181,6 +188,7 @@ const OneMoreTable = (() => {
   return {
     versus: { names: true, start: (t, names) => ({ players: names.map((n, i) => ({ kind: 'human', name: n || 'Player ' + (i + 1) })) }) },
     css: OneMoreTheme, art, pieces, screen, front, sheets: { help }, rivals: { art: picture, moods: true, look: 'panel', shade: 'scrim' }, hints: true, tips: false,
+    rush: { theirs: 'faster' },          // a tap in a rival's turn makes it go faster and leaves nothing out (Patrick, January 1, 2027: "tapping could speed up the animation for the other player's turn, but it doesn't skip it")
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     sizes(t) { const d = dims(t); return { '--cw': d.cw + 'px', '--ch': d.ch + 'px', '--pw': d.pw + 'px', '--ph': d.ph + 'px', '--sc': d.sc + 'px' }; },
     after: (t, m, before) => told(t, before), fresh(t, before) { if (t.v.hold) { t.v.hold = false; t.hold(false); } told(t, before); },

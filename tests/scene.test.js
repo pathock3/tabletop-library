@@ -274,13 +274,14 @@ test('table layouts: a game by the clock: it waits behind the menu, what is pick
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });
-test('table layouts: loose cards know their place, a score counts up, the computer waits for a tap (One More…)', { skip }, async () => {
+test('table layouts: loose cards know their place, a score counts up, and after a computer\u2019s turn one tap on the pile digs (One More…)', { skip }, async () => {
   const p = await page('one-more', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-one-more-game')).state, $ = q => p.d.querySelector(q), narr = () => $('.narr').textContent;
   try {
     tap(p, button(p, /^Custom game/)); tap(p, p.d.querySelectorAll('.t-levels > button')[3]); tap(p, button(p, /^Play$/)); await later(60); assert.equal(p.d.querySelectorAll('.t-loose .t-card').length, 44, 'every card is on the page');
-    const card = $('.t-loose .t-card'); for (let k = 0; k < 90 && !/Tap to go on/.test(narr()); k++) { if (g().over) return; const mine = button(p, /^Bank/) && !button(p, /^Bank/).disabled; tap(p, mine ? button(p, /^Bank/) : $('[data-key=draw]')); await later(120); }
-    assert.match(narr(), /Sapphire banked \d+\. Tap to go on/); const turn = g().turnCount; await later(700); assert.equal(g().turnCount, turn); assert.equal(g().zones.dug.items.length, 0);
-    tap(p, $('.felt')); assert.ok(!/Tap to go on/.test(narr())); await later(500); const at = g().zones['saved@1'].items.length; assert.equal(parseInt($('[data-key=score-1]').textContent, 10), at, 'the score has counted up');
+    const card = $('.t-loose .t-card'); for (let k = 0; k < 400 && !/Sapphire banked \d+\..*Your turn!/.test(narr()); k++) { if (g().over) return; if (!g().turn) { const mine = button(p, /^Bank/); tap(p, mine && !mine.disabled ? mine : $('[data-key=draw]')); } await later(60); }
+    assert.match(narr(), /Sapphire banked \d+\..*Your turn!/); const turn = g().turnCount; assert.equal(g().turn, 0); assert.ok($('.zdraw.first'), 'the pile lights up');
+    tap(p, $('[data-key=draw]')); assert.ok(!g().zones.dug.items.length && g().phase === 'turn', 'a tap that was still meant for the computer does not dig'); await later(400); assert.equal(g().turnCount, turn);
+    tap(p, $('[data-key=draw]')); assert.ok(g().zones.dug.items.length || g().phase === 'boomed', 'one tap, one card'); await later(900); const at = g().zones['saved@1'].items.length; assert.equal(parseInt($('[data-key=score-1]').textContent, 10), at, 'the score has counted up');
     assert.ok(card.isConnected && /translate/.test(card.getAttribute('style')), 'a card keeps its element and its place');
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
@@ -370,6 +371,28 @@ test('table layouts: a touch never waits (rush): what goes on by itself is there
     down(root); tap(p, root); assert.equal(T.rushed, false); assert.equal(nothing, 1, 'nothing to skip: a touch on nothing as always'); await later(60); assert.equal(read, 0);
     step = 1; T.redraw(); const menu = button(p, /☰/) || $('.t-menubtn'); down(menu); tap(p, menu); assert.ok($('.t-shade'), 'the touch still does what it was on'); assert.deepEqual(p.errors, []);
   } finally { p.close(); }
+});
+test('table layouts: a touch may make another player\u2019s turn go faster instead (rush: theirs), for all of it or thing by thing, and never shorter than what has to be seen', { skip }, async () => {
+  const p = await page('one-more', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-one-more-game')).state, down = el => el.dispatchEvent(new p.w.MouseEvent('pointerdown', { bubbles: true, cancelable: true })), $ = q => p.d.querySelector(q);
+  try {
+    const S = p.w.GAME.table, was = S.screen, asked = new Set(); let T = null; S.screen = t => { T = t; return was(t); };
+    tap(p, button(p, /^Custom game/)); tap(p, button(p, /^Play$/)); await later(60); const root = $('.is-table'), until = async f => { for (let k = 0; k < 400 && !f(); k++) await later(20); assert.ok(f()); };
+    const mine = async () => { await until(() => g().turn === 0 || g().over); while (g().turn === 0 && g().phase === 'turn') { if (g().zones.dug.items.length) T.play({ move: 'bank' }); else T.play({ move: 'dig' }); } };
+    await mine(); await until(() => g().turn === 1 && g().phase === 'turn'); assert.equal(T.fast, false); let ran = 0; T.mark('x', 'glow', 400); const t0 = Date.now(), n = g().zones.draw.items.length;
+    down(root); tap(p, root); assert.equal(T.fast, true); assert.equal(T.rushed, true); assert.ok(T.marked('x'), 'still there'); assert.equal(g().zones.draw.items.length, n, 'nothing is left out'); await until(() => !T.marked('x')); assert.ok(Date.now() - t0 < 360, 'and sooner gone');
+    await until(() => g().turn === 0); assert.equal(T.fast, false, 'the next turn goes at its own pace again');
+  } finally { p.close(); }
+  // thing by thing, and in one's own turn: until all lies still
+  const q = await page('blockzilla', {});
+  try {
+    const S = q.w.GAME.table, was = S.screen, kinds = new Set(); let T = null, went = 0; S.screen = t => { T = t; return was(t); };
+    tap(q, button(q, /^Campaign/)); await later(60); tap(q, button(q, /Nibbles/)); await later(900); for (let k = 0; k < 40 && !T.frame.moves.length; k++) await later(100);
+    const root = q.d.querySelector('.is-table'); let on = true; q.w.TL.scene; S.cue = () => (on ? [{ key: 'a', ms: 500, run: () => { went++; } }, { key: 'b', ms: 400, least: 300, run: () => { went += 10; } }, { key: 'read', ms: 800, waits: true, run: () => { went += 100; } }] : null);
+    assert.equal(S.rush, undefined); T.redraw(); const t0 = Date.now(); root.dispatchEvent(new q.w.MouseEvent('pointerdown', { bubbles: true, cancelable: true })); await later(40); assert.equal(went, 1, 'skipped, but not what must last a moment nor what is to be read'); await later(180); assert.equal(went, 1); while (Date.now() - t0 < 370) await later(10); assert.equal(went, 11); assert.deepEqual(q.errors, []);
+  } finally { q.close(); }
+  // the computer player's own clock
+  const D = require('../engine/bots.js').Driver, run = async (ms, least, fast, touch) => { const d = new D(), t0 = Date.now(); let at = 0; d.schedule(() => { at = Date.now() - t0; }, 'easy', ms, least, fast); if (touch) { await later(40); touch(d); } while (!at) await later(5); return at; }, near = (x, y) => assert.ok(x >= y - 6 && x < y + 45, x + ' for ' + y);
+  near(await run(200, 0, 1), 200); near(await run(200, 0, 2), 100); near(await run(200, 150, 2), 150); near(await run(240, 0, 1, d => d.faster(2)), 140); near(await run(240, 200, 1, d => d.faster(2)), 200); near(await run(240, 0, 1, d => d.now()), 41); near(await run(240, 120, 1, d => d.now()), 120); near(await run(100, 300, 1, d => d.faster(2)), 100);
 });
 test('table layouts: every game skips what moves (rush), but for the ones that say why not; a touch on nothing brings on a computer player that is thinking, one move at a time', { skip }, async () => {
   for (const id of GAMES) { const r = (world(id).G.table || {}).rush; assert.notEqual(r, false, id); if (r && r.when) assert.ok(['dig-dig-boom', 'thrift-shop'].includes(id), id + ': say in the guide why a touch waits there'); }
