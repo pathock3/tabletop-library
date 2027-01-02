@@ -42,7 +42,8 @@
      Rivals.skills(level, s)      [{ name, value }]        Rivals.mood(view, seat, seats, winners)      '' | 'happy' | 'smug' | 'worried'
      Rivals.react(before, after, seats, bots, names, turn)      { seat, key } of the rival with something to say about what just changed, or null. Rivals.line(level, s, key, n, name): the words
      Your record against each: kept by app.js at the end of a game of one person against the computer, one entry a rival (rival:<id>), so two devices never undo each other's
-     Rivals.record(store, id)     { won, lost, tied, run: wins in a row, best } or null (never met)     Rivals.high(store, id)   your high score against them, won or not: { best, before, fresh } or null (until: true: the best of the games not won, for want of a win), and Rivals.best: { as, name, say(n), until: the same }; Rivals.kind(high): the one of the two it is          Rivals.meet, Rivals.keep: app.js's
+     TL.rivals.streak(store, id)  { run: wins in a row up to now, 0 after a loss or a tie, top: the most there have ever been } against one of them, zeros when never met; for a goal too (achievements.js, `before`), which has no Rivals at hand
+     Rivals.record(store, id)     { won, lost, tied, run, top, best } or null (never met)     Rivals.high(store, id)   your high score against them, won or not: { best, before, fresh } or null (until: true: the best of the games not won, for want of a win), and Rivals.best: { as, name, say(n), until: the same }; Rivals.kind(high): the one of the two it is          Rivals.meet, Rivals.keep: app.js's
      Rivals.start(level, style)      what starts a custom game against the rival of that level: { players, options }
      ...Rivals.game       in defineGame: levels, defaultLevel and rivals. Then the whole engine knows them: the new-game screen, the label on the campaign's page, the card about an opponent
    A game that has not moved to this keeps its own levels: easy, medium and hard work as they did.
@@ -55,6 +56,10 @@
   // what the engine's own computer players, for a game with no chooser of its own, and its pace make of them
   const LIKE = { casual: 'easy', capable: 'medium', skilled: 'medium', expert: 'hard', master: 'hard' };
   const known = id => LEVELS.find(l => l.id === id), name = id => { const l = known(id); if (!l) throw new Error('rivals: there is no level "' + id + '"'); return l.name; };
+  // the most wins in a row against a rival. A record from before this was kept says only what it proves: so many wins with so few games between them that were not won cannot all have been
+  // apart, so that many stood together (never beaten: all of them). It may have been more; it is never less
+  const KEY = id => 'rival:' + id, topOf = x => { if (x.top !== undefined && x.top !== null) return x.top | 0; const won = x.won | 0, run = x.run | 0, not = (x.lost | 0) + (x.tied | 0); return Math.max(run, not ? Math.ceil((won - run) / not) : won); };
+  const streak = (store, id) => { const x = store.json(KEY(id)); return x ? { run: x.run | 0, top: topOf(x) } : { run: 0, top: 0 }; };
   // a list of names in a sentence: 'A, B and C'
   const and = l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]);
 
@@ -110,12 +115,12 @@
     R.skills = (id, s) => { const d = dials(id, s), L = rivalAt(id, s) || {}; return o.bars === false ? [] : (o.skills || []).map(k => ({ name: k.name, value: Math.max(0, Math.min(1, +k.of(d, L) || 0)) })); };
 
     // ---- your record against each ----
-    const KEY = id => 'rival:' + id, none = { won: 0, lost: 0, tied: 0, run: 0 }, idOf = (bots, i, s, names) => R.who(bots[i], s, (names || [])[i]).id;
+    const none = { won: 0, lost: 0, tied: 0, run: 0 }, idOf = (bots, i, s, names) => R.who(bots[i], s, (names || [])[i]).id;
     // what the best score is: most points, or the game's own (o.best)
     const B = Object.assign({ as: 'best', lower: o.lower, name: 'high score' }, o.best), scoreOf = o.best ? B.of : o.points && ((v, i) => +o.points(v, i) || 0), none2 = n => n === undefined || n === null;
     const say = b => ({ as: b.as, name: b.name, pattern: b.say || '#', say: n => (b.say || '#').replace('#', n) }), U = B.until, above = (b, n, m) => !none2(n) && (none2(m) || (b.lower ? n < m : n > m));
     R.best = Object.assign(say(B), { own: !!o.best }, U ? { until: say(U) } : {}); R.kind = h => (h && h.until ? R.best.until : R.best);
-    R.record = (store, id) => { const x = store.json(KEY(id)); return x ? { won: x.won | 0, lost: x.lost | 0, tied: x.tied | 0, run: x.run | 0, best: x[B.as], ...(U && none2(x[B.as]) && !none2(x[U.as]) ? { best: x[U.as], until: true } : {}) } : null; };
+    R.record = (store, id) => { const x = store.json(KEY(id)); return x ? { won: x.won | 0, lost: x.lost | 0, tied: x.tied | 0, run: x.run | 0, top: topOf(x), best: x[B.as], ...(U && none2(x[B.as]) && !none2(x[U.as]) ? { best: x[U.as], until: true } : {}) } : null; };
     // your high score against one of them, won or not: { best, before: what it was before the last game you finished, fresh: that game beat it }, or null
     R.high = (store, id) => { const x = store.json(KEY(id)), k = !x ? null : !none2(x[B.as]) ? B : U && !none2(x[U.as]) ? U : null; if (!k) return null; const b = (x.was || {})[k.as], had = !none2(b); return Object.assign({ best: x[k.as], before: had ? b : null, fresh: had && above(k, x[k.as], b) }, k === B ? {} : { until: true }); };
     R.meet = (store, s, bots, names) => { for (const i of Object.keys(bots)) { const id = idOf(bots, i, s, names); if (!store.json(KEY(id))) store.setJSON(KEY(id), Object.assign({}, none)); } };
@@ -124,8 +129,8 @@
       const W = winners || [], mine = W.includes(seat); if (!W.length) return;
       for (const id of new Set(Object.keys(bots).map(i => idOf(bots, i, s, names)))) {
         const theirs = Object.keys(bots).some(i => W.includes(+i) && idOf(bots, i, s, names) === id), how = mine ? (W.length > 1 ? 'tied' : 'won') : theirs ? 'lost' : '';
-        const was = store.json(KEY(id)) || Object.assign({}, none), from = was.game === game ? was.was : { won: was.won, lost: was.lost, tied: was.tied, run: was.run, [B.as]: was[B.as], ...(U ? { [U.as]: was[U.as] } : {}) }, x = Object.assign({}, from, { game, was: from });
-        if (how) { x[how]++; x.run = how === 'won' ? x.run + 1 : 0; const n = scoreOf && (!B.wins || how === 'won') ? scoreOf(view, seat) : null; if (above(B, n, x[B.as])) x[B.as] = n; const u = U && how !== 'won' ? U.of(view, seat) : null; if (U && above(U, u, x[U.as])) x[U.as] = u; }
+        const was = store.json(KEY(id)) || Object.assign({}, none), from = was.game === game ? was.was : { won: was.won, lost: was.lost, tied: was.tied, run: was.run, top: topOf(was), [B.as]: was[B.as], ...(U ? { [U.as]: was[U.as] } : {}) }, x = Object.assign({}, from, { top: topOf(from), game, was: from });
+        if (how) { x[how]++; x.run = how === 'won' ? x.run + 1 : 0; x.top = Math.max(x.top, x.run); const n = scoreOf && (!B.wins || how === 'won') ? scoreOf(view, seat) : null; if (above(B, n, x[B.as])) x[B.as] = n; const u = U && how !== 'won' ? U.of(view, seat) : null; if (U && above(U, u, x[U.as])) x[U.as] = u; }
         store.setJSON(KEY(id), x);
       }
     };
@@ -140,6 +145,6 @@
   }
   // a level among the others, 0 the weakest (also by what it was called before), and how a goal says it: a harder one counts too (Patrick, January 1, 2027), 'Skilled or harder'; the top one is only itself
   const rank = id => LEVELS.findIndex(l => l.id === (known(id) ? id : OLD[id])), orHarder = id => name(id) + (rank(id) < LEVELS.length - 1 ? ' or harder' : '');
-  TL.rivals = { LEVELS, OLD, LIKE, name, rank, orHarder, and, make };
+  TL.rivals = { LEVELS, OLD, LIKE, name, rank, orHarder, and, streak, make };
   if (typeof module !== 'undefined' && module.exports) module.exports = TL.rivals;
 })(typeof window !== 'undefined' ? window : globalThis);

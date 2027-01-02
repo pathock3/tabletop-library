@@ -9,6 +9,7 @@
      t.opponent(seat)     who sits there: { id, name, what, level, style, label: 'Skilled · Aggressive', index, seat, mood }; null for a person, or in a game that is not on the levels
      t.about(seat)        that label ('' for a person): show it where there is room for it
      t.face(seat, look)   their picture, always on show at the table. A touch on it opens the card, and does nothing else (the computer players wait until it is closed): so it stands beside what a touch in that place does already
+     t.streaks(id, look)  your wins in a row against one of them, by the campaign's id: two numbers, Current streak and Best streak, also when they are 0 (t.campaignPage and t.levelPick show them with streaks: true)
      What they say (`says` of a rival) comes by itself, in a bubble (say.js) out of the face t.face shows, where it covers least: when they or you score, when they lose a lot, and at the end, once the party is over.
      sheets: 'rival'      the card: picture, name, the line about them, level and style, the bars of how they play and your record against them. A game may draw its own (sheets.rival(t, seat))
      On the campaign's page t.ladder says level and style by itself.
@@ -54,6 +55,7 @@
     t.opponent = seat => (R && t.bots && t.bots[seat] !== undefined ? Object.assign(R.who(t.bots[seat], t.view, (t.names || [])[seat], seat), { seat, mood: R.mood((t.rolling && t.before) || t.view, seat, t.seats, t.ending && won(t)) }) : null);
     t.about = seat => (t.opponent(seat) || { label: '' }).label;
     t.face = (seat, look) => { const who = t.opponent(seat); return who && t.button('', { look: ('t-who ' + (look || '')).trim(), key: 'face-' + seat, label: `About ${who.name}: ${who.label}${who.mood ? ', ' + who.mood : ''}`, open: 'rival', arg: seat, kids: portrait(t, table, who, 't-portrait') }); };
+    t.streaks = (id, look) => { const x = root.TL.rivals.streak(t.store, id), one = (n, word) => box([text(String(n), 't-streak-n'), text(word, 't-streak-w')], 't-streak'); return box([one(x.run, 'Current streak'), one(x.top, 'Best streak')], ('t-streaks ' + (look || '')).trim()); };
     // for the end of a game: your high score against who sits there, won or not ('' in a game with others, or without points)
     t.high = seat => { const who = alone(t) && t.opponent(seat), h = who && R.high(t.store, who.id), name = h && TL.campaign.said(who.name), k = h && R.kind(h); return !h ? '' : h.fresh ? `New ${k.name} against ${name}: ${k.say(h.best)} (it was ${k.say(h.before)})` : `Your ${k.name} against ${name}: ${k.say(h.best)}`; };
   }
@@ -63,7 +65,7 @@
   const alone = t => t.bots && Object.keys(t.bots).length === t.seats - 1 && !(root.TL.table && root.TL.table.state && root.TL.table.state.session);
   function record(t, who) {
     const r = alone(t) && t.game.rivals.record(t.store, who.id); if (!r) return null; if (!(r.won + r.lost + r.tied)) return text('Your record starts with this game', 't-rival-first');
-    return box([stat(r.won, 'won'), stat(r.lost, 'lost'), r.tied ? stat(r.tied, 'tied') : null, r.run > 1 ? stat(r.run, 'in a row') : null, r.best === undefined || r.best === null ? null : t.game.rivals.best.own ? stat(t.game.rivals.kind(r).say(r.best), t.game.rivals.kind(r).name) : stat(r.best, 'your best')], 't-record');
+    return box([stat(r.won, 'won'), stat(r.lost, 'lost'), r.tied ? stat(r.tied, 'tied') : null, stat(r.run, 'current streak'), stat(r.top, 'best streak'), r.best === undefined || r.best === null ? null : t.game.rivals.best.own ? stat(t.game.rivals.kind(r).say(r.best), t.game.rivals.kind(r).name) : stat(r.best, 'your best')], 't-record');
   }
   // the card: a pop-up that a touch beside it puts away
   function card(t, seat, table) {
@@ -77,6 +79,10 @@
 .t-button.t-next { flex-direction: column; gap: 0; } .t-next > small { display: block; }
 .t-skills { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 10px; } .t-skill { display: grid; grid-template-columns: minmax(0, 38%) 1fr; align-items: center; gap: 12px; } .t-skill-name { text-align: right; font-size: 17px; font-weight: 700; } .t-skill-bar { height: 14px; border-radius: 99px; background: color-mix(in srgb, currentColor 17%, transparent); overflow: hidden; } .t-skill-fill { height: 100%; min-width: 8px; border-radius: 99px; background: linear-gradient(90deg, #e88a12, #ffbf3d); }
 .t-record { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; width: 100%; margin-top: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); } .t-stat { display: flex; flex-direction: column; align-items: center; } .t-stat-n { font-size: 24px; line-height: 1.1; font-weight: 800; } .t-stat-w { font-size: 15px; opacity: .8; } .t-rival-first { margin-top: 10px; font-size: 16px; opacity: .8; }
+.t-streaks { display: flex; gap: 2px 18px; } .t-streak { display: flex; flex-direction: column; align-items: center; min-width: 0; } .t-streak-n { font-weight: 800; font-size: 1.15em; line-height: 1.1; } .t-streak-w { font-size: 15px; font-weight: 600; line-height: 1.2; opacity: .85; white-space: nowrap; }
+.t-level-text.streaked { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; row-gap: 0; align-content: center; } .t-level-text.streaked > * { grid-column: 1; } .t-level-text.streaked > .t-streaks { grid-column: 2; grid-row: 1 / span 6; align-self: center; }
+.t-streaks.line { justify-content: center; } .t-streaks.line > .t-streak { flex-direction: row-reverse; align-items: baseline; gap: 6px; }
+@media (orientation: portrait), (max-width: 560px) { .t-level-text.streaked { display: flex; } .t-level-text.streaked > .t-streaks { align-self: stretch; margin-top: 3px; gap: 1px .5em; flex-wrap: wrap; } .t-level-text.streaked .t-streak { flex-direction: row-reverse; align-items: baseline; gap: .22em; } .t-level-text.streaked .t-streak-n { font-size: .76em; } .t-level-text.streaked .t-streak-w { font-size: max(.6em, 12.5px); } } @media (max-width: 560px) { .t-level-text.streaked > .t-streaks { flex-direction: column; } .t-level-text.streaked .t-streak { justify-content: flex-end; } }
 @media (max-height: 520px) { .t-skills { gap: 3px; margin-top: 4px; } .t-record { margin-top: 4px; padding-top: 4px; } .t-rival-tags { margin-top: 2px; } .t-tag { padding: 3px 12px; } }
 @media (max-width: 480px) { .t-level-text > .t-level-label { white-space: nowrap; font-size: .68em; } }
 ` };

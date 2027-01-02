@@ -34,6 +34,17 @@ test('One More…: The Dragon twice in a row, by the record kept of every rival,
   assert.deepEqual([end(1, [0]), end(2, [1]), end(3, [0]), end(3, [0]), end(4, [0])], [false, false, false, false, true], 'the same game told twice is one win');
 });
 
+test('One More…: two in a row against each of the five, each for itself; what a record shows was done before counts', () => {
+  const five = [['pebble', 'casual'], ['flint', 'capable'], ['ruby', 'skilled'], ['sapphire', 'expert'], ['dragon', 'master']], all = five.map(([id]) => id + '-twice');
+  for (const [id, level] of five) {
+    const W = world('one-more'), A = W.TL.achievements, R = W.G.rivals, store = W.TL.store('one-more'), name = R.list.find(l => l.id === id).name, goal = A.list('one-more').find(g => g.id === id + '-twice'); assert.equal(goal.tier, 'platinum'); assert.equal(goal.text, `Beat ${name} twice in a row.`);
+    const end = (n, winners) => { const s = played(W, { seed: n, level: id, levels: [level, level] }).s; R.keep(store, s, { game: 'g' + n, seat: 0, bots: { 1: level }, names: ['You', name], winners, view: W.TL.view(W.G, s, 0) }); return got(W, s, { winners, players: [ME, bot(level)] }).filter(x => all.includes(x)); };
+    assert.deepEqual([end(1, [0]), end(2, [1]), end(3, [0]), end(4, [0])], [[], [], [], [id + '-twice']], 'no other level comes with it');
+  }
+  const before = rec => { const W = world('one-more'); W.TL.store('one-more').setJSON('rival:flint', rec); return plain(W.TL.achievements.before('one-more', W.TL.store('one-more'))).map(x => x.goal.id || x.goal); };
+  assert.deepEqual(before({ won: 2, lost: 3, tied: 0, run: 2 }), ['flint-twice']); assert.deepEqual(before({ won: 3, lost: 1, tied: 0, run: 0 }), ['flint-twice'], 'three wins around one loss: two of them stood together'); assert.deepEqual(before({ won: 2, lost: 2, tied: 0, run: 1 }), []);
+});
+
 test('Blockzilla: the boards, one block, twice as big, three at once, the next block decides', () => {
   const id = 'blockzilla', end = (sizes, size = 'basic', board = 'square') => ({ cfg: { size, board }, places: sizes.map((z, seat) => ({ seat, sizes: z })) }), at = (s, more) => got(world(id), s, more);
   assert.deepEqual(at(end([[18], [9, 5, 4]])), ['one-block', 'twice']); assert.deepEqual(at(end([[18], [10, 8]])), ['one-block']); assert.deepEqual(at(end([[12, 6], [6, 6, 6]])), ['twice']); assert.deepEqual(at(end([[18], [9, 9]], 'mini')), [], 'not on the small boards'); assert.deepEqual(at(end([[18], [9, 9]]), { players: [ME, bot('capable')] }), []);

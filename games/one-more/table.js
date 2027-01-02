@@ -186,13 +186,13 @@ const OneMoreTable = (() => {
     const mine = Object.assign({ level: 'casual', style: 'random' }, t.keep('choices', {})), put = x => ({ run: () => t.save('choices', Object.assign({}, mine, x)) });
     const choose = () => t.box(t.box([t.head('Custom game', 'mode'), t.setUp({
       who: { kids: { bot: [
-          t.levelPick(mine.level, level => put({ level }), { names: id => OneMoreBots.Rivals.names(id, 1)[0], art: id => t.art('rival', [D.campaign.find(l => l.level === id).id, '']) }),
+          t.levelPick(mine.level, level => put({ level }), { names: id => OneMoreBots.Rivals.names(id, 1)[0], art: id => t.art('rival', [D.campaign.find(l => l.level === id).id, '']), streaks: true }),
           t.part2('How they play', t.pick(mine.style, [['random', 'Random']].concat(OneMoreBots.Rivals.styles.map(y => [y.id, y.name])), style => put({ style }))),
         ] }, note: { here: 'Two players, one device' } },
       play: t.who === 'bot' ? OneMoreBots.Rivals.start(mine.level, mine.style) : { players: [human('Player 1'), human('Player 2')] }, look: 'mode primary',
     })], 'inner t-paged'), { look: 'page', whole: true, grow: t.setGrow });
     const ladder = () => t.box(t.box(t.campaignPage({ back: 'mode', start: l => TL.campaign.start(D.campaign[l.index]),
-      art: l => picture(t, l), high: true }), 'inner t-paged'), { look: 'page', whole: true, grow: 1.3 });
+      art: l => picture(t, l), high: true, streaks: true }), 'inner t-paged'), { look: 'page', whole: true, grow: 1.3 });
     return t.screen([cave(t), t.box(t.v.page === 'campaign' ? ladder() : t.v.page === 'custom' ? choose() : home(), { look: 'view', key: 'view' })], t.still() ? 'calm' : '');
   }
   const help = t => ({ shade: 'scrim', look: 'panel help', kids: [

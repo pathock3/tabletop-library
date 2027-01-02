@@ -18,7 +18,7 @@
      })], 'custom')
 
      t.pick(value, [[value, label, { note }], …], v => what a tap does, { of: 5, small: true })      a row of answers, all as wide as each other, never with one left over on a line of its own. of: how many in a line
-     t.levelPick(level, level => what a tap does, { names: id => 'Pebble', art: id => part, levels })    the levels of the computer players, always in one line (the game's own levels: game.rivals)
+     t.levelPick(level, level => what a tap does, { names: id => 'Pebble', art: id => part, levels, streaks: true: your streaks against the one picked, under them })    the levels of the computer players, always in one line (the game's own levels: game.rivals)
      t.setGrow     how much such a page may grow to fill the screen (t.paged(kids, 'custom') does it by itself)
      t.part2(label, kids)                                                                           a smaller label above an answer, where a question has two
    ===================================================================== */
@@ -40,10 +40,10 @@
       return { ask: x.ask || (first ? 'Who do you play?' : 'Where do you play?'), kids: [first, k.first === 'people' ? where : null, some((x.kids || {})[now])], note };
     };
     t.part2 = (label, kids) => box([text(label, 't-ask-sub'), some(kids)], 't-ask-part');
-    t.levelPick = (level, act, x = {}) => t.pick(level, (x.levels || game.rivals.levels).map(l => {
+    t.levelPick = (level, act, x = {}) => { const row = t.pick(level, (x.levels || game.rivals.levels).map(l => {
       const name = x.names && x.names(l.id), art = x.art && x.art(l.id);
       return [l.id, name || art ? '' : l.name, name || art ? { label: name ? `${name}, ${l.name}` : l.name, kids: [art ? box(art, 't-pick-art') : null, name ? text(name, 't-pick-name') : null, text(l.name, name ? 't-pick-level' : 't-pick-name')] } : undefined];
-    }), act, { name: 'level', look: 't-levels' });
+    }), act, { name: 'level', look: 't-levels' }), R = x.streaks && game.rivals, L = R && R.list.find(l => l.level === R.level(level)); return L ? box([row, t.streaks(L.id, 'line')], 't-ask-part') : row; };          // (streaks: yours against the one picked)
     Object.defineProperty(t, 'setGrow', { get: () => Math.max(1, Math.min(1.25, t.W / 700)) });          // (how much bigger such a page may be drawn: not on a phone, where its answers need the whole width)
     t.setUp = x => {
       const asks = some(x.who ? whoAsk(x.who) : null).concat(some(x.asks)), more = x.more && some(x.more.asks).length ? x.more : null, open = !!t.v.setMore, look = [].concat(x.look || 'big go')[0], online = !!x.who && t.who === 'online', again = t.again();

@@ -27,7 +27,7 @@
   // what this profile has of a game's rivals: { rival, rec: its record or null, beaten, open }
   function kept(g) {
     var store = TL.store(g.id), camp = store.json('campaign') || {}, done = camp.beaten || [], free = camp.unlocks || [];
-    return g.rivals.map(function (r) { var rec = store.json('rival:' + r.id), beaten = done.indexOf(r.id) >= 0; return { r: r, rec: rec, beaten: beaten, open: !!rec || beaten || !r.after || done.indexOf(r.after) >= 0 || free.indexOf(r.id) >= 0 }; });
+    return g.rivals.map(function (r) { var rec = store.json('rival:' + r.id), beaten = done.indexOf(r.id) >= 0; return { r: r, rec: rec, streak: TL.rivals.streak(store, r.id), beaten: beaten, open: !!rec || beaten || !r.after || done.indexOf(r.after) >= 0 || free.indexOf(r.id) >= 0 }; });
   }
   function one(k) {
     var r = k.r, x = k.rec, none = function (v) { return v === undefined || v === null; }, b = r.best && r.best.until && x && none(x[r.best.as]) ? r.best.until : r.best, as = b ? b.as : 'best', n = x ? (x.won | 0) + (x.lost | 0) + (x.tied | 0) : 0, pic = '<span class="tlr-pic" aria-hidden="true"' + (k.open && r.colour ? ' style="background:' + esc(r.colour) + '"' : '') + '>' + (r.svg || '<span>' + esc(r.face || (k.open ? r.name.replace(/^The /, '').charAt(0) : '?')) + '</span>') + '</span>';
@@ -35,7 +35,7 @@
     var got = n ? 'Won ' + (x.won | 0) + ' of ' + n : k.beaten ? 'Beaten' : 'Not played yet', stat = function (v, w) { return '<span><b>' + esc(v) + '</b>' + w + '</span>'; };
     return '<details class="tlr-one"><summary>' + pic + '<span class="tlr-who"><b>' + esc(r.name) + '</b>' + (r.what ? '<small>' + esc(r.what) + '</small>' : '') + '<small class="tag">' + esc(r.tag) + '</small></span><span class="tlr-got">' + got + '</span></summary><div class="tlr-more">'
       + r.bars.map(function (b) { return '<div class="tlr-bar" role="img" aria-label="' + esc(b[0]) + ': ' + Math.round(b[1] / 10) + ' of 10"><span>' + esc(b[0]) + '</span><i><i style="width:' + b[1] + '%"></i></i></div>'; }).join('')
-      + (n ? '<div class="tlr-stats">' + stat(x.won | 0, 'won') + stat(x.lost | 0, 'lost') + (x.tied ? stat(x.tied, 'tied') : '') + stat(x.run | 0, 'in a row') + (none(x[as]) ? '' : stat((b ? b.say : '#').replace('#', x[as]), b ? b.name : 'your best')) + '</div>' : '') + '</div></details>';
+      + (n ? '<div class="tlr-stats">' + stat(x.won | 0, 'won') + stat(x.lost | 0, 'lost') + (x.tied ? stat(x.tied, 'tied') : '') + stat(k.streak.run, 'current streak') + stat(k.streak.top, 'best streak') + (none(x[as]) ? '' : stat((b ? b.say : '#').replace('#', x[as]), b ? b.name : 'your best')) + '</div>' : '') + '</div></details>';
   }
   function open() {
     if (back) return; window.TLShelfMenu.close();

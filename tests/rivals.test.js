@@ -55,10 +55,10 @@ test('rivals: their mood goes by how far ahead they are, and the bars by the num
 
 test('rivals: your record against each: wins, losses, ties, how many in a row and your best; a game counts once, and Undo after its end takes it back', () => {
   const m = {}, store = { json: k => (k in m ? JSON.parse(m[k]) : null), setJSON: (k, v) => { m[k] = JSON.stringify(v); } }, Q = made({ points: (v, i) => v.p[i] }), bots = { 1: 'casual' }, end = (game, winners, me) => Q.keep(store, { camp: 0 }, { game, bots, seat: 0, winners, view: { p: [me, 0] } }), at = id => plain(Q.record(store, id || 'a'));
-  assert.equal(Q.record(store, 'a'), null); Q.meet(store, { camp: 0 }, bots); assert.deepEqual(at(), { won: 0, lost: 0, tied: 0, run: 0 }); assert.deepEqual(Object.keys(m), ['rival:a']);
-  end('g1', [0], 7); end('g1', [0], 7); end('g2', [0], 4); assert.deepEqual(at(), { won: 2, lost: 0, tied: 0, run: 2, best: 7 }); end('g3', [1], 2); assert.deepEqual(at(), { won: 2, lost: 1, tied: 0, run: 0, best: 7 }); end('g3', [0], 9); assert.deepEqual(at(), { won: 3, lost: 0, tied: 0, run: 3, best: 9 }, 'the last move taken back, and won after all'); end('g4', [0, 1], 1); assert.deepEqual([at().tied, at().run], [1, 0]); end('g5', [], 99); assert.equal(at().best, 9, 'nobody won: nothing is kept');
+  assert.equal(Q.record(store, 'a'), null); Q.meet(store, { camp: 0 }, bots); assert.deepEqual(at(), { won: 0, lost: 0, tied: 0, run: 0, top: 0 }); assert.deepEqual(Object.keys(m), ['rival:a']);
+  end('g1', [0], 7); end('g1', [0], 7); end('g2', [0], 4); assert.deepEqual(at(), { won: 2, lost: 0, tied: 0, run: 2, top: 2, best: 7 }); end('g3', [1], 2); assert.deepEqual(at(), { won: 2, lost: 1, tied: 0, run: 0, top: 2, best: 7 }); end('g3', [0], 9); assert.deepEqual(at(), { won: 3, lost: 0, tied: 0, run: 3, top: 3, best: 9 }, 'the last move taken back, and won after all'); end('g4', [0, 1], 1); assert.deepEqual([at().tied, at().run], [1, 0]); end('g5', [], 99); assert.equal(at().best, 9, 'nobody won: nothing is kept');
   const Low = made({ points: (v, i) => v.p[i], lower: true }); for (const k of Object.keys(m)) delete m[k]; for (const [g, n] of [['a', 30], ['b', 20], ['c', 25]]) Low.keep(store, {}, { game: g, bots: { 1: 'skilled', 2: 'skilled', 3: 'master' }, seat: 0, winners: g === 'c' ? [3] : [0], view: { p: [n] } });
-  assert.deepEqual(plain(Low.record(store, 'b')), { won: 2, lost: 0, tied: 0, run: 2, best: 20 }, 'two of them at one table are one rival; a game somebody else won is no loss to them'); assert.deepEqual(plain(Low.record(store, 'c')), { won: 2, lost: 1, tied: 0, run: 0, best: 20 });
+  assert.deepEqual(plain(Low.record(store, 'b')), { won: 2, lost: 0, tied: 0, run: 2, top: 2, best: 20 }, 'two of them at one table are one rival; a game somebody else won is no loss to them'); assert.deepEqual(plain(Low.record(store, 'c')), { won: 2, lost: 1, tied: 0, run: 0, top: 2, best: 20 });
 });
 
 test('rivals: until the first win, the best of the games not won (best.until), a game lost before it was kept included', () => {
@@ -85,6 +85,17 @@ test('rivals: your high score against each, won or not, and whether the last gam
   const m = {}, store = { json: k => (k in m ? JSON.parse(m[k]) : null), setJSON: (k, v) => { m[k] = JSON.stringify(v); } }, Q = made({ points: (v, i) => v.p[i] }), end = (game, me) => Q.keep(store, { camp: 0 }, { game, bots: { 1: 'casual' }, seat: 0, winners: [1], view: { p: [me, 20] } }), at = () => plain(Q.high(store, 'a'));
   assert.equal(Q.high(store, 'a'), null); Q.meet(store, { camp: 0 }, { 1: 'casual' }); assert.equal(Q.high(store, 'a'), null, 'met, and no game finished');
   end(1, 9); assert.deepEqual(at(), { best: 9, before: null, fresh: false }, 'a first score beats nothing'); end(2, 14); assert.deepEqual(at(), { best: 14, before: 9, fresh: true }, 'lost, and still your best'); end(3, 14); assert.deepEqual(at(), { best: 14, before: 14, fresh: false });
+});
+
+test('rivals: your current and best streak against each: 0 after a loss or a tie, the best one stays, Undo after the end takes it back, and an old record says only what it proves', () => {
+  const m = {}, store = { json: k => (k in m ? JSON.parse(m[k]) : null), setJSON: (k, v) => { m[k] = JSON.stringify(v); } }, Q = made({}), end = (game, W, camp = 0) => Q.keep(store, { camp }, { game, bots: { 1: 'casual' }, seat: 0, winners: W, view: {} }), at = (id = 'a') => { const x = R.streak(store, id); return [x.run, x.top]; };
+  assert.deepEqual(at(), [0, 0], 'never met'); Q.meet(store, { camp: 0 }, { 1: 'casual' }); assert.deepEqual(at(), [0, 0], 'a game begun and left counts for nothing');
+  end(1, [0]); assert.deepEqual(at(), [1, 1]); end(2, [0]); end(2, [0]); assert.deepEqual(at(), [2, 2], 'a game counts once'); Q.meet(store, { camp: 0 }, { 1: 'casual' }); assert.deepEqual(at(), [2, 2], 'nor does one left in the middle of a streak');
+  end(3, [1]); assert.deepEqual(at(), [0, 2]); end(3, [0]); assert.deepEqual(at(), [3, 3], 'the last move taken back, and won after all'); end(3, [1]); assert.deepEqual(at(), [0, 2], 'and lost again: the win never was');
+  end(4, [0]); end(5, [0, 1]); assert.deepEqual(at(), [0, 2], 'a tie is no win'); end(6, [0], 1); assert.deepEqual([at('b'), at()], [[1, 1], [0, 2]], 'each rival has their own'); assert.deepEqual([Q.record(store, 'a').run, Q.record(store, 'a').top], [0, 2]);
+  const old = (won, lost, tied, run) => { m['rival:a'] = JSON.stringify({ won, lost, tied, run }); return at(); };
+  assert.deepEqual([old(4, 0, 0, 4), old(0, 3, 0, 0), old(2, 2, 0, 0), old(3, 1, 0, 1), old(3, 1, 0, 0), old(10, 2, 1, 1), old(5, 1, 0, 1)], [[4, 4], [0, 0], [0, 1], [1, 2], [0, 3], [1, 3], [1, 4]], 'a record from before there was a best one');
+  old(3, 1, 0, 0); end(7, [1]); assert.deepEqual(at(), [0, 3], 'kept from then on'); end(8, [0]); end(9, [1]); assert.deepEqual(at(), [0, 3]);
 });
 
 test('rivals: opponents that are no characters: who sits there goes by the game (as), and your record is kept for each level', () => {
@@ -138,7 +149,7 @@ test('a whole end against a rival: the line, the record on the card, only the ne
     const q = await page('one-more', { 'tl2-one-more-game': JSON.stringify(save), 'tl2-one-more-rival:pebble': '{"won":1,"lost":2,"tied":0,"run":1,"best":3,"least":12}' }); try {
       const d = s => q.d.querySelector(s); if (!d('.t-who')) tap(q, button(q, /^Continue/)); await later(60); assert.match(d('.t-who').getAttribute('aria-label'), /worried/, 'nineteen behind');
       tap(q, d('[data-key=draw]')); for (let k = 0; k < 60 && !d('.over'); k++) await later(100); assert.equal(d('.t-next').textContent, 'Next: Flint'); assert.match(d('.over').textContent, /New best win against Pebble: 20 to 0 \(it was 20 to 12\)/);
-      const r = JSON.parse(q.w.localStorage.getItem('tl2-one-more-rival:pebble')); assert.deepEqual([r.won, r.lost, r.run, r.least, r.best], [2, 2, 2, 0, undefined]); assert.ok(q.w.TL.saves.parts({ id: 'one-more', rivals: {} }).some(x => x.keys.includes('rival:*')), 'it can be reset');
+      const r = JSON.parse(q.w.localStorage.getItem('tl2-one-more-rival:pebble')); assert.deepEqual([r.won, r.lost, r.run, r.top, r.least, r.best], [2, 2, 2, 2, 0, undefined]); assert.ok(q.w.TL.saves.parts({ id: 'one-more', rivals: {} }).some(x => x.keys.includes('rival:*')), 'it can be reset');
       assert.deepEqual(q.errors, []);
     } finally { q.close(); }
     assert.deepEqual(p.errors, []);
