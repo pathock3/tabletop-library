@@ -109,7 +109,7 @@
                            look 'tiles': side by side instead. A theme colours them: .t-level, .next (the one to beat), .done, .locked     t.pips()  how many are beaten, as dots
      A main menu with a campaign of opponents (TL.campaign.ladder), its pages in t.v.page ('home', 'campaign', 'custom'):
      t.openers({ note, look, gold, own })   Continue (with whom), Campaign (with its dots) and Custom game, in this order; gold: the look of the first one
-     t.campaignPage({ line, done, start, art, note, high })   the campaign's page: ‹ Back, a line about it (done: once all are beaten) and the ladder        t.head(title)   ‹ Back and a title
+     t.campaignPage({ start, art, note, high })   the campaign's page: ‹ Back and the ladder, with no line above it: the locks and ticks say it (Patrick, January 1, 2027)        t.head(title)   ‹ Back and a title
      t.opponent(seat)  t.about(seat)  t.face(seat, look)      who a computer player is: their picture, the card about them (scene-rivals.js)
      t.setUp({ asks, more, play, online })  t.pick(value, list, act, { of })  t.levelPick(level, act, { names, art })      the page a game is set up on (scene-setup.js)
      t.howTo({ goal, steps: [{ pic, title, text }], more })  t.chit(words, { c, shape, note })  t.cells(rows, { a: colour })      How to play in pictures (scene-how.js)
@@ -445,7 +445,7 @@
       t.button('', { look: look + ' t-camp' + (k ? '' : ' ' + gold), set: { page: 'campaign' }, label: 'Campaign', kids: [t.text('Campaign'), t.pips()] }),
       t.button(x.word || 'Custom game', { look, set: { page: 'custom' }, note: x.note })]; };
     t.head = (title, look) => t.row([t.button('‹ Back', { look: look || 'chip', set: { page: 'home' } }), t.title(title, 't-where'), t.box(null, 't-gap')], 't-head');
-    t.campaignPage = x => [t.head('Campaign', x.back), t.text(t.levels().every(l => l.state === 'beaten') ? x.done : x.line, 'tagline'), t.ladder(Object.assign({ confirm: t.again() }, x))];
+    t.campaignPage = x => [t.head('Campaign', x.back), t.ladder(Object.assign({ confirm: t.again() }, x))];
     t.paged = (kids, key) => t.screen(kids, { look: 'front t-paged', key, whole: true, grow: key === 'custom' ? t.setGrow : 1.4 });
     // the end of a campaign game: what to say when it is won (null otherwise) and the buttons: the next opponent, the same one again, the campaign
     t.onward = (list, camp, x) => { const L = list[camp], then = x.won && list[camp + 1], look = x.look || '', gold = x.gold || 'go', cls = (...a) => a.filter(Boolean).join(' '); return {

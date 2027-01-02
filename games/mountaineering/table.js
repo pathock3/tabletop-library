@@ -19,7 +19,7 @@ const MountaineeringTable = (() => {
   }
   const against = L => TL.campaign.start(L), length = L => (L.to ? MOUNTAINS[0].spaces.findIndex(p => p.camp === L.to) : MOUNTAINS[0].spaces.length - 1);
   function front(t) {
-    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ line: 'Be first to the top of each climb to open the next.', done: 'You were first every time. The mountain is yours.', start: l => against(D.campaign[l.index]),
+    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ start: l => against(D.campaign[l.index]),
       art: l => t.art('beast', [D.campaign[l.index].who[0]]), note: l => { const L = D.campaign[l.index], n = L.who.length; return `${n} rival${n > 1 ? 's' : ''} · ${L.to ? 'to ' + L.to : 'to the peak'}`; } }), 'campaign');
     if (t.v.page === 'custom') return setUp(t);
     const c = choices(t);

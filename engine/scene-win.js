@@ -1,12 +1,14 @@
 /* =====================================================================
    TL SCENE, A WIN (how to: spec/table-layouts.md): the party every game has when somebody wins (Patrick, December 27, 2026: "ensure all
-   games properly celebrate your victory"): rays, a cup that drops in, who won in dancing letters, fireworks and confetti, over the
-   table as it was. The game's own end screen is there when it has gone (by itself, or at a tap), and not before: nothing of it shows behind the party.
+   games properly celebrate your victory"): rays, a cup that drops in, who won in dancing letters, fireworks and confetti, on a
+   background of its own in the game's colours, solid from its first moment to its last: nothing of the table or the end screen shows through or beside it (Patrick, January 1, 2027: "you can still see
+   the game behind it, and that makes that screen look worse. So don't make it transparent"). When it is over (by itself, or at a tap) the words go first and the background rolls up, off the game's own end screen.
 
      table.won(t) -> { key, words, … } or null       what has been won, at every drawing; the party is held once, when the key is new
        words: 'You win!'      who won, short         note: 'a line under it'
        lost: true             the computer (or somebody else) won: no party, the game's own end screen says it
        small: true            something on the way was won (a level, a gym): confetti only
+       back: '#4a2a90'        the background's colour, where the one found on the table does not suit (any colour: it is made dark enough for the gold words)
        colours, ms            the confetti's colours; how long the words stay (3600)
    A game that was over already when it was opened is not celebrated again. With "reduce motion" on, the game's end screen says it alone.
    Its sound comes with it: 'fanfare' for the whole game, 'win' for something small, 'lose' when it is lost. sound in what won() says: another one, or false for none.
@@ -19,12 +21,13 @@
   const TL = root.TL || (root.TL = {}), S = TL.scene, esc = S.esc;
   const COLOURS = ['#ffd45e', '#ff6b6b', '#5ee0c1', '#6aa8ff', '#ffffff', '#c792ff'];
   const CUP = `<svg viewBox="0 0 240 210" aria-hidden="true"><path d="M58 22h124c2 74-16 112-48 120v18h30v22H76v-22h30v-18C74 134 56 96 58 22z" fill="#f2c14e" stroke="#8a5f12" stroke-width="6" stroke-linejoin="round"/><path d="M60 40C6 32 10 104 78 104M180 40c54-8 50 64-18 64" fill="none" stroke="#8a5f12" stroke-width="17" stroke-linecap="round"/><path d="M60 40C6 32 10 104 78 104M180 40c54-8 50 64-18 64" fill="none" stroke="#f2c14e" stroke-width="9" stroke-linecap="round"/><path d="M78 36c0 44 8 68 24 84" fill="none" stroke="#fff3c4" stroke-width="9" stroke-linecap="round"/><path d="M122 44l10 20 22 3-16 15 4 22-20-10-20 10 4-22-16-15 22-3z" fill="#fff6d8" stroke="#c78f1e" stroke-width="3" stroke-linejoin="round"/></svg>`;
-  const CSS = `.t-win { position: absolute; inset: 0; z-index: 94; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; overflow: hidden; background: radial-gradient(circle at 50% 42%, rgba(40,26,90,.82), rgba(6,5,20,.94)); text-align: center; padding: 24px; animation: t-win-in .3s both; }
-.t-win::before { content: ''; position: absolute; left: 50%; top: 38%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax; background: repeating-conic-gradient(rgba(255,230,153,.16) 0 9deg, transparent 9deg 18deg); -webkit-mask: radial-gradient(circle, #000 0, transparent 45%); mask: radial-gradient(circle, #000 0, transparent 45%); animation: t-win-turn 40s linear infinite; }
+  const CSS = `.t-win { position: absolute; inset: 0; z-index: 94; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; overflow: hidden; text-align: center; padding: 24px; }
+.t-win > .t-win-back { position: absolute; inset: -1px; overflow: hidden; background: radial-gradient(circle at 50% 42%, var(--w1), var(--w2) 78%); }
+.t-win-back::before { content: ''; position: absolute; left: 50%; top: 38%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax; background: repeating-conic-gradient(rgba(255,230,153,.17) 0 9deg, transparent 9deg 18deg); -webkit-mask: radial-gradient(circle, #000 0, transparent 45%); mask: radial-gradient(circle, #000 0, transparent 45%); animation: t-win-in .5s both, t-win-turn 40s linear infinite; }
 .t-win > * { position: relative; } .t-win svg { width: min(300px, 46vw, 34vh); animation: t-win-drop .7s cubic-bezier(.2,1.6,.4,1) both, t-win-bob 1.6s .7s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(0,0,0,.6)); }
 .t-win b { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .3em; font: 900 clamp(44px, 11vmin, 104px)/1.05 -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif; color: #ffe07a; text-shadow: 0 .05em 0 #8a5f12, 0 .1em .25em rgba(0,0,0,.6); }
 .t-win b span { white-space: nowrap; } .t-win i { display: inline-block; font-style: normal; animation: t-win-letter .5s cubic-bezier(.2,1.7,.4,1) backwards, t-win-wave 1.6s ease-in-out infinite; animation-delay: calc(.3s + var(--i) * .05s), calc(1.3s + var(--i) * .08s); }
-.t-win small { font: 700 clamp(18px, 3vmin, 28px)/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #fff; max-width: 32em; } .t-win.gone { opacity: 0; transition: opacity .35s; }
+.t-win small { font: 700 clamp(18px, 3vmin, 28px)/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #fff; max-width: 32em; } .t-win.gone > * { opacity: 0; transition: opacity .18s; } .t-win.gone > .t-win-back { opacity: 1; transform: translateY(-102%); transition: transform .42s .12s cubic-bezier(.6,0,.8,.4); }
 .t-before { position: absolute !important; inset: 0; z-index: 93; overflow: hidden; pointer-events: none; } .t-before * { animation: none !important; transition: none !important; }
 @keyframes t-win-in { from { opacity: 0; } } @keyframes t-win-turn { to { transform: rotate(360deg); } } @keyframes t-win-drop { from { transform: translateY(-70vh) rotate(-20deg); } } @keyframes t-win-bob { 50% { transform: translateY(-3%) rotate(2deg); } }
 @keyframes t-win-letter { from { transform: scale(0) rotate(-30deg); opacity: 0; } } @keyframes t-win-wave { 50% { transform: translateY(-9%); } }`;
@@ -35,13 +38,20 @@
     for (const e of B.querySelectorAll('[data-n]')) e.removeAttribute('data-n');          // (nothing in it can be touched)
     return B;
   }
-  // the words over the table R; it takes itself away, and with it what stood in front of the end screen (veil). A touch in its last moments still touches nothing behind it
+  // the colour of the game: the strongest one among the backgrounds that fill the table, made deep enough for gold words to stand on; violet where there is none
+  function shades(R, back) {
+    const win = R.ownerDocument.defaultView, all = [], full = R.getBoundingClientRect(), add = (s, w) => { for (const m of String(s).matchAll(/rgba?\(([\d.]+),? ([\d.]+),? ([\d.]+)(?:,? ?\/? ?([\d.]+))?\)/g)) { const [r, g, b] = [m[1], m[2], m[3]].map(x => x / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), c = hi - lo; if ((m[4] === undefined ? 1 : +m[4]) < .5 || c < .06) continue; const h = ((hi === r ? (g - b) / c : hi === g ? 2 + (b - r) / c : 4 + (r - g) / c) * 60 + 360) % 360; all.push({ h, s: c / (1 - Math.abs(hi + lo - 1) || 1), w: w * c }); } };
+    if (back) { const e = R.ownerDocument.createElement('i'); e.style.color = back; R.appendChild(e); add(win.getComputedStyle(e).color, 1); e.remove(); }
+    else { let n = 0; const look = (e, deep) => { if (n++ > 60) return; const q = e.getBoundingClientRect(); if (q.width < full.width * .8 || q.height < full.height * .8) return; const s = win.getComputedStyle(e); add(s.backgroundColor, 1); add(s.backgroundImage, .8); if (deep < 5) for (const k of e.children) if (!(k.dataset || {}).fx) look(k, deep + 1); }; for (let e = R.parentElement, k = 0; e && k < 4; e = e.parentElement, k++) { const s = win.getComputedStyle(e); add(s.backgroundColor, .5); add(s.backgroundImage, .4); } look(R, 0); }
+    all.sort((a, b) => b.w - a.w); const c = all[0] || { h: 255, s: .6 }, s = Math.round(Math.max(38, Math.min(72, c.s * 100))), h = Math.round(c.h); return [`hsl(${h} ${s}% 31%)`, `hsl(${h} ${s}% 9%)`];
+  }
+  // the words over the table R; it takes itself away, and what stood in front of the end screen until now (veil) is not needed once it is there. A touch in its last moments still touches nothing behind it
   function show(R, w, veil) {
-    const doc = R.ownerDocument, E = doc.createElement('div'); let n = 0; E.className = 't-win'; E.dataset.fx = '1'; E.setAttribute('role', 'status');
-    E.innerHTML = `<style>${CSS}</style>${CUP}<b aria-label="${esc(w.words)}">${String(w.words).split(' ').map(x => `<span aria-hidden="true">${[...x].map(ch => `<i style="--i:${n++}">${esc(ch)}</i>`).join('')}</span>`).join('')}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}`;
-    let out = false; const leave = () => { if (out) return; out = true; if (veil) veil.remove(); E.classList.add('gone'); setTimeout(() => E.remove(), 380); };
+    const doc = R.ownerDocument, E = doc.createElement('div'); let n = 0; E.className = 't-win'; E.dataset.fx = '1'; E.setAttribute('role', 'status'); let c; try { c = shades(R, w.back); } catch (e) { c = ['#3b2a86', '#0c0822']; } E.style.setProperty('--w1', c[0]); E.style.setProperty('--w2', c[1]);
+    E.innerHTML = `<style>${CSS}</style><div class="t-win-back"></div>${CUP}<b aria-label="${esc(w.words)}">${String(w.words).split(' ').map(x => `<span aria-hidden="true">${[...x].map(ch => `<i style="--i:${n++}">${esc(ch)}</i>`).join('')}</span>`).join('')}</b>${w.note ? `<small>${esc(w.note)}</small>` : ''}`;
+    let out = false; const leave = () => { if (out) return; out = true; E.classList.add('gone'); setTimeout(() => E.remove(), 560); };
     for (const k of ['pointerdown', 'pointerup', 'click']) E.addEventListener(k, e => { e.stopPropagation(); if (k === 'click') leave(); });          // (a tap ends the party, and touches nothing behind it)
-    if (veil) R.appendChild(veil); R.appendChild(E); setTimeout(leave, w.ms || 3600); return E;
+    R.appendChild(E); if (veil) veil.remove(); setTimeout(leave, w.ms || 3600); return E;
   }
   const party = (w, colours = w.colours || COLOURS) => (w.small ? [{ kind: 'confetti', high: true, n: 60, ms: 2600, colours }] : [{ kind: 'confetti', high: true, n: 130, ms: 5000, colours }, { kind: 'fireworks', high: true, n: 12, ms: 5200, colours }]);
   // what everybody has at the end

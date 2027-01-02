@@ -33,7 +33,7 @@ const MiniRollWritesTable = (() => {
   const cfg = { rounds: 3, goal: 0, match: 3 };          // (as chosen last, while the page is open)
   function front(t) {
     if (t.v.kind) return setup(t, t.v.kind);
-    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ line: 'Five wizards, each with a game of their own. Beat one to meet the next.', done: 'You beat all five wizards. The tallest hat is yours.', start: l => against(D.campaign[l.index]), art: l => t.art('wizard', [D.campaign[l.index].who[0]]), note: l => G[D.campaign[l.index].id].title }), 'campaign');
+    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ start: l => against(D.campaign[l.index]), art: l => t.art('wizard', [D.campaign[l.index].who[0]]), note: l => G[D.campaign[l.index].id].title }), 'campaign');
     const L = t.levels(), done = id => L.some(l => l.id === id && l.state === 'beaten'), kept = t.savedGame(), k = kept && kept.state.g && kept.state.g.kind;
     return t.screen([
       t.library('libback'), t.art('hat', [], 'banner'),

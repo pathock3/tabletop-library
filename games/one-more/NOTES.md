@@ -34,10 +34,11 @@ Rebuilt on the engine (December 21, 2026, roadmap step 2). Before that it was th
 "The discard pile should be directly above the draw pile … That should all be on the right side of the screen, and then the whole rest of it is for the cards that you've drawn, the whole left side." And: "the deck should be bigger, so that you can tap it without thinking about it."
 
 - **Right:** one column at the bottom, the discard pile above the deck. **Left:** the gems dug, and Bank with the line that says what happened under them. The same upright, sideways and on an iPhone. `dims` in `table.js` works out every size from the screen; the cards are as big as the deck and drawn smaller everywhere else.
-- **On the deck's lower edge, two big numbers**: cards left, and how many of them are bombs, warmer as their share grows, red from a third. "The most important information you need to know when you're deciding whether or not to dig." Said there and nowhere else, without a percentage: working it out is the game.
+- **The top row**: the menu button and the scores side by side (Patrick, January 1, 2027: "a bunch of dead space at the top of the screen"), two rows of scores beside it from four players upright; the height saved goes to the piles and the numbers.
+- **The deck is a stack of whole cards**: up to four under the top one, each a step lower, fewer as it runs out (`.under`). It was thin lines: "a weird drawing glitch".
+- **Under the deck, in a whole box of their own, two big numbers**: cards left, and how many of them are bombs, warmer as their share grows, red from a third. "The most important information you need to know when you're deciding whether or not to dig." Said there and nowhere else, without a percentage: working it out is the game.
 - **The discard pile** says how many gems and bombs lie in it ("you should be able to see how many gems are in the discard pile"), not what left the game.
 - A tap on the numbers, between the piles or just beside the deck digs: it never banks (`beside`).
-- On an iPhone held sideways the menu button stands beside the scores, which are smaller there than before.
 - **Bombs, not booms** (Patrick: "I think in this game they are bombs, not booms"; his rulebook says boom cards). Everything a player reads says bomb. BOOM! is still the big word when one goes off. In the code and in saves they stay `boom`, whose names never change.
 - **No Undo** ("I don't think undo should be in one more at all"): `undo: false`, so Ctrl+Z does nothing either.
 

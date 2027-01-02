@@ -107,7 +107,7 @@ const ZombieTable = (() => {
   function custom(t, online) { const c = choices(t), here = c.who === 'here' && !online, names = Rivals.names(c.level, c.n - 1); return { players: Array.from({ length: c.n }, (_, i) => (here ? { kind: 'human', name: 'Player ' + (i + 1) } : i ? { kind: 'bot', level: c.level, name: names[i - 1] } : { kind: 'human', name: 'You' })) }; }
   const against = L => TL.campaign.start(L);
   function front(t) {
-    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ line: 'Beat one to meet the next.', done: 'You have beaten them all. Every base is yours.', start: l => against(D.campaign[l.index]),
+    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ start: l => against(D.campaign[l.index]),
       art: l => t.art('ghoul', [D.campaign[l.index].who[0]]), note: l => { const L = D.campaign[l.index], n = L.who.length; return `${n} rival${n > 1 ? 's' : ''} · ${L.wins === 1 ? 'one match' : 'first to ' + L.wins}`; } }), 'campaign');
     if (t.v.page === 'custom') return setUp(t);
     return t.screen([

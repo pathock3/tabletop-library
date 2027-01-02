@@ -81,7 +81,7 @@ const FlipWizardTable = (() => {
   const again = t => ({ split: face(t), options: { secs: t.view.cfg.secs, keep: t.view.cfg.keep, handicap: E.nextHandicap(t.view) } });
   const HATS = [['#7fc97a', 0], ['#ef7fb0', 1], ['#e0713a', 2], ['#4fa3e0', 3], ['#8f5bf0', 4]];
   function front(t) {
-    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ line: 'Beat a wizard to meet the next one.', done: 'You have beaten every wizard.', start: l => against(D.campaign[l.index]),
+    if (t.v.page === 'campaign') return t.paged(t.campaignPage({ start: l => against(D.campaign[l.index]),
       art: l => t.art('wizard', HATS[l.index]), note: l => { const L = D.campaign[l.index]; return `${L.grid * L.grid} cards · ${L.secs} seconds · ${L.health} health`; } }), 'campaign');
     if (t.v.page === 'custom') return setUp(t);
     return t.screen([

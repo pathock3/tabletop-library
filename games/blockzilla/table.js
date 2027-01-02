@@ -74,7 +74,7 @@ const BlockzillaTable = (() => {
   // the campaign: the five monsters, each with its board
   function ladder(t) {
     const mine = choices(t).colours;
-    return t.paged(t.campaignPage({ line: 'Beat a monster to meet the next one.', done: 'You have beaten every monster in town.', start: l => against(t, D.campaign[l.index]),
+    return t.paged(t.campaignPage({ start: l => against(t, D.campaign[l.index]),
       art: l => { const L = D.campaign[l.index]; return t.art('monster', [L.face, D.colours[E.against(L, { colours: mine })[1]][1]], 'face'); },
       note: l => { const L = D.campaign[l.index], side = D.boards[L.board].side[2][L.size]; return `${L.board === 'hex' ? 'Hex board' : `${side}×${side} squares`} · ${plain(E.pieces(L, 2))} each`; } }), 'campaign');
   }
