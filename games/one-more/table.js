@@ -52,9 +52,9 @@ const OneMoreTable = (() => {
   function dims(t) {
     const W = t.W, H = t.H, land = W > H, low = H < 520, n = t.seats || 2, small = Math.min(W, H) < 600, menu = small ? 56 : 72;
     const cols = land || n <= 3 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols), panel = (W - 20 - menu - 10 - (cols - 1) * 8) / cols, ph = Math.round(clamp(40, panel * (small && !land ? .3 : .36), small ? 58 : 74)), pw = Math.round(ph / 1.4), sc = Math.round(clamp(24, (panel - pw - 36) / 1.5, low ? 44 : small ? 42 : 60));
-    const bar = Math.max(menu, ph + 15, sc * .95 + (small ? 30 : 20) + 15), felt = H - 8 - rows * bar - (rows - 1) * 8 - (low ? 6 : 8) - 10, pad = low ? 16 : small ? 16 : 24, odds = low ? 46 : small ? 62 : 92, least = low ? 54 : small ? 88 : 116;          // (bar: one row of scores; felt: the table; odds: the box with what is left in the deck; least: the discard pile at its smallest)
+    const bar = Math.max(menu, ph + 15, sc * .95 + (small ? 30 : 20) + 15), felt = H - 8 - rows * bar - (rows - 1) * 8 - (low ? 6 : 8) - 10, pad = low ? 16 : small ? 16 : 24, odds = low ? 46 : small ? 62 : 92, least = low ? 54 : small ? 76 : 116;          // (bar: one row of scores; felt: the table; odds: the box with what is left in the deck; least: the discard pile at its smallest)
     const gaps = low ? 14 : small ? 34 : 44, room = felt - pad - 2 - odds - least - gaps, cw = Math.round(clamp(70, Math.min(land ? W * .2 : W * .31, room / 1.53), 240)), ch = Math.round(cw * 1.4), left = W - 44 - cw - 28, edge = Math.max(3, Math.round(cw * .03));
-    const pile = Math.min(small ? 110 : 180, Math.max(least, felt - pad - 2 - odds - gaps - ch - LAYERS * edge)), dug = Math.min(1, (land ? 158 : left / 2.3) / cw, (felt - 24 - (low ? 66 : 150)) * .6 / ch), mini = Math.min(.5, pile * .94 / ch);
+    const pile = Math.min(small ? 84 : 180, Math.max(least, felt - pad - 2 - odds - gaps - ch - LAYERS * edge)), dug = Math.min(1, (land ? 158 : left / 2.3) / cw, (felt - 24 - (low ? 66 : 150)) * .6 / ch), mini = Math.min(.5, pile * .94 / ch);
     return { W, H, cw, ch, pw, ph, bar: Math.round(bar), dug, mini, odds, on: Math.round(low ? 26 : Math.min(odds * .56, (cw / 2 - 13) / 1.95)), edge, sc, tight: panel < 150 };
   }
   // the deck stands on up to four more cards, whole ones, each a little lower than the one above it: fewer as it runs out
