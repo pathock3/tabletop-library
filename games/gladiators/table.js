@@ -3,7 +3,7 @@
    here is how a monster looks, the arena, the main menu and the end. Sizes and colours: theme.js.
    ===================================================================== */
 const GladiatorsTable = (() => {
-  const D = GAME_DATA, E = ArenaRules, H = E.H, house = typeof TL !== 'undefined' && TL.scene ? TL.scene.house : null, { Rivals } = ArenaBots, LEVELS = () => Rivals.levels.map(l => [l.id, l.name]);
+  const D = GAME_DATA, E = ArenaRules, H = E.H, house = typeof TL !== 'undefined' && TL.scene ? TL.scene.house : null, { Rivals } = ArenaBots;
   const says = (n, you, they) => (n === 'You' ? 'You ' + you : n + ' ' + they), called = c => `${D.elements[E.el(c)].name} ${E.power(c)}`, style = c => ({ '--e': D.elements[E.el(c)].colour, '--d': D.elements[E.el(c)].dark, '--l': D.elements[E.el(c)].light });
 
   // ---------------- a monster ----------------
@@ -77,16 +77,17 @@ const GladiatorsTable = (() => {
   }
   function setUp(t) {
     const c = choices(t), set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) }), up = n => Array.from({ length: n }, (_, i) => i + 1);
-    return t.paged([
-      t.head('Custom game'),
-      t.col([
-        t.text('Players', 'label'), t.choice(c.n, up(D.players[1]).slice(1).map(n => [n, String(n)]), n => set({ n })),
-        t.text('People at this iPad', 'label'), t.choice(c.people, up(Math.min(4, c.n)).map(n => [n, n === 1 ? 'Just you' : String(n)]), people => set({ people })),
-        c.people < c.n ? t.text('The computer', 'label') : null, c.people < c.n ? t.choice(c.level, LEVELS(), level => set({ level }), 'levels') : null,
-        t.button('Play', { look: 'big go', go: custom(t), confirm: t.again() }),
-        t.button('Play online', { look: 'big', do: 'versus', confirm: t.again() }),
-      ], 'stack'),
-    ], 'custom');
+    const bots = c.n - c.people;
+    return t.paged([t.head('Custom game'), t.setUp({
+      asks: [
+        { ask: 'Who plays?', kids: [
+          t.part2('Players', t.pick(c.n, up(D.players[1]).slice(1).map(n => [n, String(n)]), n => set({ n }), { name: 'n' })),
+          t.part2('People at this iPad', t.pick(c.people, up(Math.min(4, c.n)).map(n => [n, n === 1 ? 'Just you' : String(n)]), people => set({ people }), { name: 'people' })),
+        ] },
+        bots ? { ask: bots === 1 ? 'The computer player' : `The ${bots} computer players`, kids: t.levelPick(c.level, level => set({ level })) } : null,
+      ],
+      play: custom(t), online: true,
+    })], 'custom');
   }
 
   // ---------------- the pop-ups ----------------

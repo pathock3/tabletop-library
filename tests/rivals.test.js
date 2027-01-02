@@ -61,13 +61,19 @@ test('rivals: your record against each: wins, losses, ties, how many in a row an
   assert.deepEqual(plain(Low.record(store, 'b')), { won: 2, lost: 0, tied: 0, run: 2, best: 20 }, 'two of them at one table are one rival; a game somebody else won is no loss to them'); assert.deepEqual(plain(Low.record(store, 'c')), { won: 2, lost: 1, tied: 0, run: 0, best: 20 });
 });
 
+test('rivals: your high score against each, won or not, and whether the last game beat it', () => {
+  const m = {}, store = { json: k => (k in m ? JSON.parse(m[k]) : null), setJSON: (k, v) => { m[k] = JSON.stringify(v); } }, Q = made({ points: (v, i) => v.p[i] }), end = (game, me) => Q.keep(store, { camp: 0 }, { game, bots: { 1: 'casual' }, seat: 0, winners: [1], view: { p: [me, 20] } }), at = () => plain(Q.high(store, 'a'));
+  assert.equal(Q.high(store, 'a'), null); Q.meet(store, { camp: 0 }, { 1: 'casual' }); assert.equal(Q.high(store, 'a'), null, 'met, and no game finished');
+  end(1, 9); assert.deepEqual(at(), { best: 9, before: null, fresh: false }, 'a first score beats nothing'); end(2, 14); assert.deepEqual(at(), { best: 14, before: 9, fresh: true }, 'lost, and still your best'); end(3, 14); assert.deepEqual(at(), { best: 14, before: 14, fresh: false });
+});
+
 test('rivals: opponents that are no characters: who sits there goes by the game (as), and your record is kept for each level', () => {
   const Q = TL.rivals.make({ dials: { casual: {}, capable: {}, skilled: {}, expert: {}, master: {} }, as: (v, i) => ({ name: v.sides[i], what: 'from ' + v.sides[i] }) }), v = { sides: ['Elves', 'Orcs'] }, w = plain(Q.who('skilled', v, 'Computer', 1));
   assert.deepEqual([w.name, w.what, w.id, w.label, w.index], ['Orcs', 'from Orcs', 'skilled', TL.rivals.name('skilled'), -1]); assert.equal(Q.who('skilled', v, 'Computer').name, 'Computer', 'nobody says where they sit'); assert.equal(Q.list.length, 0);
 });
 test('every game with rivals: their lines are short, its bars have plain names and lie between nothing and all, and nothing they say or show goes by what is hidden', () => {
   for (const id of ON) {
-    const { TL: T, G } = world(id), Q = G.rivals; for (const L of Q.list) for (const [k, l] of Object.entries(L.says || {})) { assert.ok(['score', 'lose', 'yours', 'win', 'beaten', 'open'].includes(k), `${id} ${L.name}: says.${k}`); for (const x of [].concat(l)) assert.ok(x.length <= 60, `${id}: too long for a bubble: ${x}`); }
+    const { TL: T, G } = world(id), Q = G.rivals; for (const L of Q.list) for (const [k, l] of Object.entries(L.says || {})) { assert.ok(['score', 'lose', 'yours', 'win', 'beaten', 'open', 'think'].includes(k), `${id} ${L.name}: says.${k}`); for (const x of [].concat(l)) assert.ok(x.length <= 60, `${id}: too long for a bubble: ${x}`); }
     for (const l of Q.levels) for (const k of Q.skills(l.id, {})) { assert.match(k.name, /^[A-Z][a-z]+( [a-z]+)?$/, id); assert.ok(k.value >= 0 && k.value <= 1); }
     if (!Q.list.length) continue; const s = T.newGame(G, Object.assign({ seats: 2, seed: 4 }, { level: Q.list[0].id, players: [{ kind: 'human' }, { kind: 'bot', level: Q.list[0].level }] })), v = T.view(G, s, 0); assert.equal(typeof Q.mood(v, 1, 2), 'string'); assert.equal(Q.react(v, v, 2, { 1: Q.list[0].level }), null, id);
   }
@@ -93,11 +99,11 @@ test('who you are playing: renamed levels show on every screen; the picture open
   try {
     p.w.TL.rivals.LEVELS.forEach((l, i) => { l.name = 'Zug' + i; });
     tap(p, button(p, /^Campaign/)); await later(60); assert.match(text(), /Zug0 · Cautious/); assert.match(text(), /Zug2 · Aggressive/); assert.ok(!/Skilled|Casual/.test($('.t-ladder').textContent)); tap(p, button(p, /Back/)); await later(700);
-    tap(p, button(p, /^Custom game/)); await later(60); assert.equal(p.d.querySelectorAll('.t-pick').length, 5); assert.equal($('.t-styles .on').textContent, 'Random style'); tap(p, button(p, /^Balanced/)); assert.equal($('.t-styles .on').textContent, 'Balanced'); assert.match($('.t-pick').textContent, /PebbleZug0/); tap(p, p.d.querySelectorAll('.t-pick')[2]); await later(60);
+    tap(p, button(p, /^Custom game/)); await later(60); const level = () => p.d.querySelectorAll('.t-levels > button'); assert.equal(level().length, 5); tap(p, button(p, /^Balanced/)); assert.match(level()[0].textContent, /PebbleZug0/); tap(p, level()[2]); assert.ok(level()[2].classList.contains('on')); assert.ok(button(p, /^Balanced/).classList.contains('on')); tap(p, button(p, /^Play$/)); await later(60);
     assert.equal(g().state.style, 'balanced'); assert.deepEqual(plain(g().players.map(x => [x.kind, x.level, x.name])), [['human', null, 'You'], ['bot', 'skilled', 'Ruby']].map(x => (x[1] === null ? ['human', undefined, 'You'] : x)).map(x => plain(x)));
     assert.match($('.seats').textContent, /Zug2 · Balanced/); const face = $('.t-who'); assert.match(face.getAttribute('aria-label'), /^About Ruby/); assert.equal(p.d.querySelectorAll('.t-who').length, 1, 'only the computer');
     for (let k = 0; k < 20 && g().state.turn !== 1; k++) { tap(p, $('[data-key=draw]')); await later(30); const bank = button(p, /^Bank/); if (bank && !bank.disabled) tap(p, bank); await later(400); }
-    tap(p, $('.t-who')); await later(30); const card = $('.t-rival'); assert.ok(card, 'the card'); for (const w of ['Ruby', 'One more, then home', 'Zug2', 'Balanced']) assert.ok(card.textContent.includes(w), w); const steps = JSON.stringify(g().state.zones); await later(2200); assert.equal(JSON.stringify(g().state.zones), steps, 'the computer waits'); assert.ok($('.t-rival'), 'and the card stays');
+    tap(p, $('.t-who')); await later(30); const card = $('.t-rival'); assert.ok(card, 'the card'); assert.ok(!$('.t-rival-what'), 'no line about them: the level and the style say it'); for (const w of ['Ruby', 'Zug2', 'Balanced']) assert.ok(card.textContent.includes(w), w); const steps = JSON.stringify(g().state.zones); await later(2200); assert.equal(JSON.stringify(g().state.zones), steps, 'the computer waits'); assert.ok($('.t-rival'), 'and the card stays');
     tap(p, $('.t-shade')); await later(30); assert.ok(!$('.t-rival')); if (g().state.turn === 1) { await later(2600); assert.notEqual(JSON.stringify(g().state), steps); }
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
@@ -111,7 +117,7 @@ test('a whole end against a rival: the line, the record on the card, the next on
     const save = g(), Z = save.state.zones, gem = i => !/boom/.test(i); for (const i of Z.draw.items.filter(gem).slice(0, 19)) { Z.draw.items.splice(Z.draw.items.indexOf(i), 1); Z['saved@0'].items.push(i); } Z.draw.items.sort((a, b) => gem(a) - gem(b)); Z.dug.items = []; save.state.turn = 0; save.state.phase = 'turn';
     const q = await page('one-more', { 'tl2-one-more-game': JSON.stringify(save), 'tl2-one-more-rival:pebble': '{"won":1,"lost":2,"tied":0,"run":1,"best":3}' }); try {
       const d = s => q.d.querySelector(s); if (!d('.t-who')) tap(q, button(q, /^Continue/)); await later(60); assert.match(d('.t-who').getAttribute('aria-label'), /worried/, 'nineteen behind');
-      tap(q, d('[data-key=draw]')); await later(60); tap(q, button(q, /^Bank/)); for (let k = 0; k < 60 && !d('.over'); k++) await later(100); assert.match(q.d.body.textContent, /Next: Flint.*Mind your step/);
+      tap(q, d('[data-key=draw]')); await later(60); tap(q, button(q, /^Bank/)); for (let k = 0; k < 60 && !d('.over'); k++) await later(100); assert.match(q.d.body.textContent, /Next: Flint.*Mind your step/); assert.match(d('.over').textContent, /New high score against Pebble: 20 \(it was 3\)/);
       const r = JSON.parse(q.w.localStorage.getItem('tl2-one-more-rival:pebble')); assert.deepEqual([r.won, r.lost, r.run, r.best], [2, 2, 2, 20]); assert.ok(q.w.TL.saves.parts({ id: 'one-more', rivals: {} }).some(x => x.keys.includes('rival:*')), 'it can be reset');
       assert.deepEqual(q.errors, []);
     } finally { q.close(); }

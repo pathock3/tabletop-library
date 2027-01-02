@@ -43,8 +43,9 @@ const Rivals = TL.rivals.make({ campaign: D.campaign, dials: D.dials, styles: D.
 | `t.face(seat, look)` | their picture at the table, always there; a touch opens the card: name, line, level, style. The computer players wait until it is closed |
 | `t.about(seat)` | 'Skilled · Aggressive', where there is room for it |
 | `t.opponent(seat)` | all of it as data |
-| `t.campaignPage` | says level and style on each rival by itself |
-| `t.rivalPick({ look, confirm, start })` | the Custom game page's choice: styles (Random first) and every rival, all open, one touch to start |
+| `t.campaignPage` | says level and style on each rival by itself; `high: true`: your high score against them too, won or not |
+| `t.high(seat)` | for the end of a game: 'New high score against Flint: 14 (it was 9)' |
+| `t.levelPick(level, act, { names, art })` | the Custom game page's choice of a rival, all open, in one line (`spec/setup-page.md`) |
 
 Put the picture where a touch does nothing yet: in One More… a touch on a pile can bank, so it stands across from the pile.
 
@@ -54,7 +55,7 @@ Six things a game gets by filling in data; each one left out simply is not there
 
 | What | Comes from | To take it away |
 |---|---|---|
-| **What they say**: a bubble beside their picture when they score, lose a lot, when you score, and at the end | `says: { score, lose, yours, win, beaten, open }` of a rival, each a line or several (used in turn, 60 letters at most), and `points` or `moment` | leave the line out |
+| **What they say**: a bubble beside their picture when they score, lose a lot, when you score, and at the end | `says: { score, lose, yours, win, beaten, open, think }` of a rival (`think`: before a move, when the game's `botSays` says so), each a line or several (used in turn, 60 letters at most), and `points` or `moment` | leave the line out |
 | **Mood**: happy, smug or worried, by how far ahead they are | `points` with `goal`, or `standing`. A small face in the corner of the picture; with `moods: true` in the table's `rivals` the game's drawing shows it (`who.mood`, `TL.scene.rivals.expression`) | leave `points` and `standing` out |
 | **Bars** on the card: how they play | `skills: [{ name, of: dials => 0 … 1 }]`, in words a player would use, from the numbers they really play by | `bars: false` |
 | **Your record** on the card: won, lost, in a row, your best | by itself, in a game of one person against the computer; `points` for the best score (`lower: true` when few is good) | |

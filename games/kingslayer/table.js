@@ -74,14 +74,18 @@ A playtest table, not a replacement for people. Ravens stand in for talking; the
     const n = changed(t), teach = t.tips.on();
     return t.screen([
       t.row([back(t), t.title('New game')], 'top'),
-      t.scroll([
-        t.panel([t.title('Houses at the table', 'h3'), chips(t, houses(t), Array.from({ length: D.houseRange.max - D.houseRange.min + 1 }, (_, i) => [D.houseRange.min + i, String(D.houseRange.min + i)]), 'houses'), t.text(`You and ${houses(t) - 1} computer houses.`, 'hint')]),
-        t.panel([t.title('Computer houses', 'h3'), chips(t, level(t), LEVELS().map(l => l.slice(0, 2)), 'level'), t.text(LEVELS().find(l => l[0] === level(t))[2] + '.', 'hint')]),
-        t.panel([t.title('Rules', 'h3'), t.text(n ? `**${plural(n, 'rule')} changed** from the 2022 rulebook.` : 'The 2022 rulebook (with my guesses where it is silent).', 'hint gilt'), btn(t, 'Open the Rules Lab', { set: { screen: 'lab' } }, 'sm alt')]),
-        t.panel(t.row([t.text('Teach me: short tips the first time something comes up', 'label'), t.button(teach ? 'On' : 'Off', { look: 'chip', on: teach, run: () => t.tips.set(!teach) })], 'ctl plain')),
-      ]),
-      t.row([btn(t, 'Begin', { go: start(t) }, 'gold'), btn(t, 'Play online', { do: 'versus' })], 'begin'),
-    ], { whole: true, grow: 1.35 });
+      t.setUp({
+        asks: [
+          { ask: 'How many houses?', kids: t.pick(houses(t), Array.from({ length: D.houseRange.max - D.houseRange.min + 1 }, (_, i) => [D.houseRange.min + i, String(D.houseRange.min + i)]), v => keep('houses', v), { name: 'houses' }) },
+          { ask: `The ${houses(t) - 1} computer houses`, kids: t.pick(level(t), LEVELS().map(l => l.slice(0, 2)), v => keep('level', v), { name: 'level' }), note: LEVELS().find(l => l[0] === level(t))[2] + '.' },
+        ],
+        more: { now: [n ? plural(n, 'rule') + ' changed' : 'The 2022 rulebook', teach ? 'Teach me' : ''].filter(Boolean), asks: [
+          { ask: 'Rules', kids: btn(t, 'Open the Rules Lab', { set: { screen: 'lab' } }, 'sm alt'), note: n ? `**${plural(n, 'rule')} changed** from the 2022 rulebook.` : 'The 2022 rulebook (with my guesses where it is silent).' },
+          { ask: 'Teach me', kids: t.pick(teach, [[true, 'On'], [false, 'Off']], v => ({ run: () => t.tips.set(v) }), { small: true }), note: 'Short tips the first time something comes up.' },
+        ] },
+        play: start(t), word: 'Begin', online: true, look: ['btn gold', 'btn'],
+      }),
+    ], { look: 'setup', whole: true, grow: t.setGrow });
   }
 
   // ---------------- the Rules Lab ----------------

@@ -187,19 +187,28 @@ const ShadowAcademyTable = (() => {
     return { players: friend ? [{ kind: 'human', name: 'Player 1' }, { kind: 'human', name: 'Player 2' }] : [{ kind: 'human', name: 'You' }, { kind: 'bot', level: c.level, name: 'Rival' }], options: Object.assign({ wilds: [c.mine, c.rival] }, c.rules) };
   }
   const change = (t, x) => ({ run: () => t.save('choices', Object.assign(choices(t), x)) });
-  const wilds = [['any', '🎲 Any']].concat(Object.entries(D.wilds).map(([k, w]) => [k, `${w.icon} ${w.name}`]));
+  const wilds = [['any', '🎲', { note: 'Any' }]].concat(Object.entries(D.wilds).map(([k, w]) => [k, w.icon, { note: w.name }]));
+  // a new duel, one question after the other (Patrick, January 1, 2027; until then all of it stood on the main menu)
+  function setUp(t) {
+    const c = choices(t), friend = c.level === 'friend', levels = LEVELS.filter(l => l[0] !== 'friend');
+    return t.paged([t.head('New duel'), t.setUp({
+      asks: [
+        { ask: 'Who do you duel?', kids: [t.pick(friend ? 'friend' : 'bot', [['bot', 'The computer'], ['friend', 'Pass and Play']], who => change(t, who === 'friend' ? { level: 'friend', was: friend ? c.was : c.level } : { level: friend ? c.was || 'medium' : c.level })),
+          friend ? null : t.pick(c.level, levels, level => change(t, { level }), { name: 'level' })] },
+        { ask: 'Which wilds?', kids: [t.part2('Yours', t.pick(c.mine, wilds, mine => change(t, { mine }), { name: 'mine' })), t.part2('Your rival’s', t.pick(c.rival, wilds, rival => change(t, { rival }), { name: 'rival' }))] },
+      ],
+      play: start(c), word: 'Start the duel', online: true, look: ['go', ''],
+    })], 'custom');
+  }
   function front(t) {
-    const c = choices(t), kept = t.savedGame(), going = !!kept && !kept.over;
+    if (t.v.page === 'custom') return setUp(t);
+    const kept = t.savedGame(), going = !!kept && !kept.over;
     return t.screen([
       t.library('back'), t.box([t.art('cover', [], 'cover'), t.title('Shadow **Academy**', 'logo')], 'scene'),
       t.text('Build the wild. Recruit your creatures. Win the duel.', 'tagline'),
       t.col([
-        t.text('Your wild', 'label'), t.choice(c.mine, wilds, mine => change(t, { mine })),
-        t.text('Rival\u2019s wild', 'label'), t.choice(c.rival, wilds, rival => change(t, { rival })),
-        t.text('Play against', 'label'), t.choice(c.level, LEVELS, level => change(t, { level })),
         going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
-        t.button('Start the duel', { look: going ? '' : 'go', go: start(c), confirm: going ? 'Tap again to start a new duel' : undefined }),
-        t.button('Play online', { do: 'versus', confirm: going ? 'Tap again to start a new duel' : undefined }),
+        t.button('New duel', { look: going ? '' : 'go', set: { page: 'custom' } }),
         t.row([t.button('How to play', { open: 'how' }), t.button('Rules to try', { open: 'rules' }), t.button('Settings', { do: 'settings' }), t.achievements('', { inline: true })], 'three'),
       ], 'stack'),
       t.credits(),
@@ -276,7 +285,7 @@ Recruit creatures from your wild, and break through your rival\u2019s shields.
   return {
     versus: { now: true, start: t => start(choices(t)) },          // (Play online: a friend takes the rival's place)
     css: typeof ShadowAcademyTheme === 'string' ? ShadowAcademyTheme : '', art: { cover }, pieces: { '*': small }, screen, front, sheets, menu, sizes, tip, tipNote: 'Tap to close', fx,
-    vars: { sel: null, aim: null, came: null },
+    vars: { sel: null, aim: null, came: null, page: 'home' }, camera: { places: { home: { x: 0, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) },
     after(t, m, before) { t.v.sel = t.v.aim = null; const n = ((before && before.told) || []).reduce((k, e) => Math.max(k, e.n), 0); t.v.came = (t.view.told || []).filter(e => e.n > n && e.what === 'enter' && e.seat !== t.me).map(e => e.card); },
     fresh(t) { t.v.sel = t.v.aim = null; },
     errors: (text) => text[0].toUpperCase() + text.slice(1) + '.',

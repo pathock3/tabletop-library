@@ -31,34 +31,35 @@ const GAME_DATA = {
   // right: the share of turns this level plays right. Which way its other turns go is its style's: bold is the share of them that are bold; the rest are careful.
   // Every mood banks when that wins. How they choose: bots.js. In the race for two the best move is exact; with three or more players it is the odds at risk 'table'.
   // The odds: with G gems and B booms left in the pile and g gems at risk, dig if G/(G+B) > g'/(g'+1), where g' = g / risk: a higher risk is
-  // bolder (1 is what the odds say; on a new pile .2 banks at 2 gems). careful banks when the best move or the odds at its risk say so; bold digs when either says so.
+  // bolder (1 is what the odds say; on a new pile .2 banks at 2 gems). careful banks when the best move or the odds at its risk say so.
+  // push: a bold turn goes on past the best moment to stop, with a chance to bank after every gem that grows with what it stands to lose: this much for each gem at risk (Patrick, January 2, 2027).
   dials: { casual: { right: .1 }, capable: { right: .25 }, skilled: { right: .5 }, expert: { right: .75 }, master: { right: 1 } },
   styles: [
     { id: 'cautious', name: 'Cautious', bold: .2 },
     { id: 'balanced', name: 'Balanced', bold: .5 },
     { id: 'aggressive', name: 'Aggressive', bold: .8 },
   ],
-  risk: { careful: .2, bold: 5, table: 1.3 },
+  risk: { careful: .2, table: 1.3 }, push: .05,
   beginner: { odds: 1 },          // somebody who goes by the plain odds and never looks at the score: what `node tools/balance.js one-more --climb` sends up the campaign
   // what the levels were called in people's saves before: three until January 1, 2027 (each became the one about as strong), and for a morning the rivals' names
   oldLevels: { easy: 'skilled', medium: 'expert', pebble: 'casual', flint: 'capable', ruby: 'skilled', sapphire: 'expert' },
 
   // The campaign (Patrick, December 31, 2026, and January 1, 2027): the five levels as rivals, one after another; beat one outright to meet the next.
   // An id never changes: it is in people's progress. level: which of the five it is; style: how it goes wrong (the best has none).
-  // "Use the same size deck for all of it. Just change the difficulty level of the opponent": the cards and the race are the same in every one. gem: its picture (4: the bomb).
+  // "Use the same size deck for all of it. Just change the difficulty level of the opponent": the cards and the race are the same in every one. No line about them: their level and style say it (Patrick, January 2, 2027). Their pictures: people.js.
   // says: what each one says, in its own voice (drafts, for Patrick to change): see engine/modules/rivals.js. talk: how many gems banked or lost at once are worth a word.
   talk: 3,
   campaign: [
-    { id: 'pebble', name: 'Pebble', what: 'Afraid of the dark', level: 'casual', style: 'cautious', gem: 0,
-      says: { score: ['Phew! Out before dark.', 'Got them! Can we go now?', 'One, two… that is plenty.'], lose: ['Eek! My gems!', 'I knew it was too dark down here.'], yours: ['Ooh, you are brave.', 'Nice! Weren’t you scared?'], win: 'I won? Me?', beaten: 'You won! Will you walk me home?', open: 'Oh! Hello. Is it just us down here?' } },
-    { id: 'flint', name: 'Flint', what: 'Better safe than sorry', level: 'capable', style: 'cautious', gem: 2,
-      says: { score: ['Safe and sound.', 'Slow and steady.', 'That will do nicely.'], lose: ['I should have stopped sooner.', 'This is why I wear a helmet.'], yours: ['Sensible.', 'A tidy little pile.'], win: 'Careful pays.', beaten: 'I checked everything twice. You still won.', open: 'Mind your step down here.' } },
-    { id: 'ruby', name: 'Ruby', what: 'One more, then home', level: 'skilled', style: 'aggressive', gem: 1,
-      says: { score: ['See? One more always works!', 'Ha! Look at that pile!', 'I could go again!'], lose: ['Worth it!', 'Okay. One more, then home.'], yours: ['You stopped? Already?', 'Nice! I would have kept going.'], win: 'One more, and I win!', beaten: 'One more game? Just one?', open: 'Finally, somebody fun!' } },
-    { id: 'sapphire', name: 'Sapphire', what: 'Knows when to stop', level: 'expert', style: 'balanced', gem: 3,
-      says: { score: ['And that is where I stop.', 'Enough is enough.', 'Just right.'], lose: ['Hm. One too many.', 'Even I misjudge it.'], yours: ['Well judged.', 'Good timing.'], win: 'It is all in the timing.', beaten: 'You knew exactly when to stop.', open: 'Do you know when to stop?' } },
-    { id: 'dragon', name: 'The Dragon', what: 'Has counted every card', level: 'master', gem: 4,
-      says: { score: ['Into the hoard.', 'Mine. All counted.', 'The pile grows.'], lose: ['The cave takes its share.', 'A fair risk. A poor card.'], yours: ['A small treasure. Enjoy it.', 'I saw you take those.'], win: 'Every gem finds its way to me.', beaten: 'Hm. I will have to count again.', open: 'So. You have come for my gems.' } },
+    { id: 'pebble', name: 'Pebble', level: 'casual', style: 'cautious',
+      says: { think: ['Um… one more?', 'Just one more…'], score: ['Phew! Out before dark.', 'Got them! Can we go now?', 'One, two… that is plenty.'], lose: ['Eek! My gems!', 'I knew it was too dark down here.'], yours: ['Ooh, you are brave.', 'Nice! Weren’t you scared?'], win: 'I won? Me?', beaten: 'You won! Will you walk me home?', open: 'Oh! Hello. Is it just us down here?' } },
+    { id: 'flint', name: 'Flint', level: 'capable', style: 'cautious',
+      says: { think: ['One more. Carefully.', 'One more, then I stop.'], score: ['Safe and sound.', 'Slow and steady.', 'That will do nicely.'], lose: ['I should have stopped sooner.', 'This is why I wear a helmet.'], yours: ['Sensible.', 'A tidy little pile.'], win: 'Careful pays.', beaten: 'I checked everything twice. You still won.', open: 'Mind your step down here.' } },
+    { id: 'ruby', name: 'Ruby', level: 'skilled', style: 'aggressive',
+      says: { think: ['One more…', 'Ooh… one more!'], score: ['See? One more always works!', 'Ha! Look at that pile!', 'I could go again!'], lose: ['Worth it!', 'Okay. One more, then home.'], yours: ['You stopped? Already?', 'Nice! I would have kept going.'], win: 'One more, and I win!', beaten: 'One more game? Just one?', open: 'Finally, somebody fun!' } },
+    { id: 'sapphire', name: 'Sapphire', level: 'expert', style: 'balanced',
+      says: { think: ['One more. Only one.', 'Hm… one more.'], score: ['And that is where I stop.', 'Enough is enough.', 'Just right.'], lose: ['Hm. One too many.', 'Even I misjudge it.'], yours: ['Well judged.', 'Good timing.'], win: 'It is all in the timing.', beaten: 'You knew exactly when to stop.', open: 'Do you know when to stop?' } },
+    { id: 'dragon', name: 'The Dragon', level: 'master',
+      says: { think: ['One more…', 'One more for the hoard…'], score: ['Into the hoard.', 'Mine. All counted.', 'The pile grows.'], lose: ['The cave takes its share.', 'A fair risk. A poor card.'], yours: ['A small treasure. Enjoy it.', 'I saw you take those.'], win: 'Every gem finds its way to me.', beaten: 'Hm. I will have to count again.', open: 'So. You have come for my gems.' } },
   ],
 
   // ---- SEATS & PACE -----------------------------------------------------
@@ -69,11 +70,12 @@ const GAME_DATA = {
   // Milliseconds. Only animations and a computer's moves use these; nothing else moves on its own.
   pace: {
     botStart: 350,        // a computer starts its turn this long after the turn reaches it
-    botDraw: 480,         // between a computer's draws
+    // a computer digs as a person would (Patrick, January 2, 2027): quickly while it is an easy choice, slower as the moment to stop comes near, and a pause before its last card.
+    botDraw: 320,         // an easy choice
+    botNear: [1700, 850, 480],      // the last card before it would bank, the one before that, and the one before that: this long with botStakes gems or more at risk, less with fewer
+    botStakes: 4,         // (and from here on it says something before that last card: says.think)
     botSave: 450,         // from its last draw to saving
     afterSave: 450,       // after a person saves, before a computer next to them starts
-    botTension: 2.5,      // a computer slows down as it nears the moment it stops or goes boom: each draw waits up to this many times longer (1 + this) ...
-    botTensionBy: 3,      // ... by (cards at risk x the chance the next card is a boom x this), at most 1
     boomAutoMs: 1100,     // after a boom shows (yours or a computer's), the table clears itself this long afterwards: nobody has to tap
     boomGuardMs: 450,     // taps this soon after a boom are ignored, so a fast digger does not skip the boom by accident
     overDelay: 1100,      // from the last save to the game-over screen
@@ -95,7 +97,7 @@ const GAME_DATA = {
       'Ties: a tie for the most gems with 3–6 players is a shared win. In a two-player game 19–19 is a tie.',
       'Three ways to bank: the Bank button, your gems on the table, or your own pile beside your score.',
       'You may draw as many cards in a turn as you like; there is no limit. You cannot bank with nothing drawn.',
-      `Computers see only what players at a table can: how many cards are in the draw pile, how many booms are out, the gems at risk and everyone’s saved gems. Every rival knows the best move. ${TL.rivals.and(L.map(l => D.dials[l.level].right < 1 ? `${l.name} (${N(l.level)}) plays ${D.dials[l.level].right * 100}% of its turns right` : `${l.name} (${N(l.level)}) every one`))}. On a wrong turn a computer banks too early or digs too long, and its style says which: ${TL.rivals.and(S.map(x => `${x.name} digs too long on ${x.bold * 100}% of them`))}. None of them ever passes up a bank that wins the game.`,
+      `Computers see only what players at a table can: how many cards are in the draw pile, how many booms are out, the gems at risk and everyone’s saved gems. Every rival knows the best move. ${TL.rivals.and(L.map(l => D.dials[l.level].right < 1 ? `${l.name} (${N(l.level)}) plays ${D.dials[l.level].right * 100}% of its turns right` : `${l.name} (${N(l.level)}) every one`))}. On a wrong turn a computer banks too early or digs too long, and its style says which: ${TL.rivals.and(S.map(x => `${x.name} digs too long on ${x.bold * 100}% of them`))}. A computer that digs too long may still bank after every gem past the right moment, with a chance of ${D.push * 100}% for each gem it would lose. None of them ever passes up a bank that wins the game.`,
       'Not included: the drinking variant, and the Booby Prizes expansion (the rulebook does not list what its 16 cards do).',
     ]; },
   },

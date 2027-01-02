@@ -21,8 +21,7 @@ const OneMoreTable = (() => {
   const wide = d => svg(`<path d="${d}"/>`, '0 0 1000 100', ' preserveAspectRatio="none"');
   const art = {
     gem: c => svg(gemInner(TONES[c])), bomb: () => svg(bombInner + `<g class="fuse"><circle cx="79" cy="10" r="8" fill="#ffb347" opacity=".55"/>${STAR}</g>`),
-    // a rival: their gem, or the bomb, with a face that shows how the game is going for them
-    rival: (c, mood) => svg((c < TONES.length ? gemInner(TONES[c]) : bombInner + STAR) + TL.scene.rivals.expression(mood, ...(c < TONES.length ? [23, 29, 54] : [20, 35, 52, '#ffe9b0']))),
+    rival: (id, mood) => svg(OneMorePeople.draw(id, mood)),          // (people.js)
     back: () => svg('<polygon points="25,28 75,28 92,48 50,92 8,48" fill="none" stroke="#a58bff" stroke-width="3.5" stroke-linejoin="round"/><path d="M8 48 H92 M25 28 L38 48 L50 92 L62 48 L75 28" fill="none" stroke="#a58bff" stroke-width="2" stroke-linejoin="round" opacity=".7"/><circle cx="50" cy="48" r="4" fill="#ffc24a"/>'),
     teeth: () => wide('M0 0 ' + ridge(0, 50, [26, 46], [14, 70]) + 'L1000 0 Z'), floor: () => wide('M0 100 L0 60 ' + ridge(100, 70, [40, 80], [20, 40]) + 'L1000 100 Z'),
     step(n) {
@@ -131,16 +130,17 @@ const OneMoreTable = (() => {
     const camp = t.view && t.view.camp, on = D.campaign[camp] && t.onward(D.campaign, camp, { won: win.length === 1 && win[0] === 0, go: L => TL.campaign.start(L), look: 'bigbtn', gold: 'gold', plain: 'alt' });
     const [head, why] = r.tie && r.scores.length === 2 ? ['A tie!', `${r.scores[0]} gems each — every gem is saved.`] : r.tie ? ['Shared win', win.map(nm).join(' & ') + ' tie with ' + r.scores[win[0]] + '.']
       : [you(win[0]) ? 'You win!' : nm(win[0]) + ' wins!', r.reason === 'target' ? `First to save ${D.rules.race.target} gems.` : `All ${D.deck.gems} gems are saved.`];
+    const high = t.high((r.ranking.find(x => isBot(t, x.seat)) || {}).seat);
     return t.box([
       t.still() || lost(t, win) ? null : t.box(Array.from({ length: 26 }, (_, k) => t.box(null, { look: 'bit', style: { left: (chance(k, 1) * 100).toFixed(1) + '%', '--d': (chance(k, 2) * 2.5).toFixed(2) + 's', '--t': (3 + chance(k, 3) * 2.5).toFixed(2) + 's', '--rot': Math.round(180 + chance(k, 4) * 540) + 'deg', '--c': colourOf(win[k % win.length]) } })), 'confetti'),
       t.box([t.text(on && on.title ? on.title : head, 'h1'), t.text(why, 'why'),
         t.grid(r.ranking.map(x => { const w = win.includes(x.seat); return t.col([t.text(w ? '👑' : '', 'crown'), t.text(nm(x.seat), 'pn'), t.text(String(x.score), 'ps'), t.text(w ? (r.tie ? 'tied' : 'winner') : ['', '1st', '2nd', '3rd'][x.place] || x.place + 'th', 'pl')], { look: w ? 'place win' : 'place', style: { '--c': colourOf(x.seat) } }); }), 'places'),
-        t.text(`${you(first) ? 'You go' : nm(first) + ' goes'} first next time.`, 'next'), on ? on.buttons : [t.button('Play again', { look: 'bigbtn', do: 'again' }), t.button('Main menu', { look: 'bigbtn alt', do: 'home' })]], 'panel over'),
+        high && t.text(high, 'high'), t.text(`${you(first) ? 'You go' : nm(first) + ' goes'} first next time.`, 'next'), on ? on.buttons : [t.button('Play again', { look: 'bigbtn', do: 'again' }), t.button('Main menu', { look: 'bigbtn alt', do: 'home' })]], 'panel over'),
     ], { look: 'scrim', key: 'end' });
   }
 
-  // a rival's picture: a gem, or the bomb. who.index: their number in the campaign
-  const picture = (t, who) => { const C = D.campaign[who.index]; return t.art('rival', [C ? C.gem : D.deck.colours, who.mood || '']); };
+  // a rival's picture, by who they are and how the game is going for them
+  const picture = (t, who) => t.art('rival', [(D.campaign[who.index] || D.campaign[0]).id, who.mood || '']);
 
   // ---------------- the main menu, with Campaign and Custom game beside it ----------------
   function front(t) {
@@ -154,12 +154,20 @@ const OneMoreTable = (() => {
         t.row([t.button('How to play', { look: 'mode', open: 'help' }), t.button('Settings', { look: 'mode', do: 'settings' }), t.achievements('mode')], 'modes2'),
       ], 'hero'), t.credits(),
     ], { look: 'page home', whole: true, grow: 1.3 });
-    const choose = () => t.box(t.box([t.head('Custom game', 'mode'),
-      t.button('Pass and Play', { note: 'Two players, one device', look: 'mode primary two', confirm: t.again(), go: { players: [human('Player 1'), human('Player 2')] } }), 
-      t.col([t.text('Play the AI', 'lead'), t.rivalPick({ look: 'lvl', confirm: t.again() && 'Tap again' })], 'mode two vs'),
-      t.button('Play online', { note: 'Two players, each on your own device', look: 'mode two', do: 'versus', confirm: t.again() })], 'inner'), { look: 'page', whole: true, grow: 1.5 });
+    // a game of your own: who you play, and everything about the computer together (Patrick, January 1, 2027: the five levels stood in two rows, and "AI should be all grouped together")
+    const mine = Object.assign({ who: 'bot', level: 'casual', style: 'random' }, t.keep('choices', {})), put = x => ({ run: () => t.save('choices', Object.assign({}, mine, x)) });
+    const choose = () => t.box(t.box([t.head('Custom game', 'mode'), t.setUp({
+      asks: [
+        { ask: 'Who do you play?', kids: [
+          t.pick(mine.who, [['bot', 'The computer'], ['two', 'Pass and Play']], who => put({ who })),
+          mine.who === 'bot' ? t.levelPick(mine.level, level => put({ level }), { names: id => OneMoreBots.Rivals.names(id, 1)[0], art: id => t.art('rival', [D.campaign.find(l => l.level === id).id, '']) }) : null,
+          mine.who === 'bot' ? t.part2('How they play', t.pick(mine.style, [['random', 'Random']].concat(OneMoreBots.Rivals.styles.map(y => [y.id, y.name])), style => put({ style }))) : null,
+        ], note: mine.who === 'bot' ? null : 'Two players, one device' },
+      ],
+      play: mine.who === 'bot' ? OneMoreBots.Rivals.start(mine.level, mine.style) : { players: [human('Player 1'), human('Player 2')] }, online: true, look: ['mode primary', 'mode'],
+    })], 'inner t-paged'), { look: 'page', whole: true, grow: t.setGrow });
     const ladder = () => t.box(t.box(t.campaignPage({ line: 'Beat a rival to meet the next one.', done: 'You have beaten everybody in the cave.', back: 'mode', start: l => TL.campaign.start(D.campaign[l.index]),
-      art: l => picture(t, l) }), 'inner t-paged'), { look: 'page', whole: true, grow: 1.3 });
+      art: l => picture(t, l), high: true }), 'inner t-paged'), { look: 'page', whole: true, grow: 1.3 });
     return t.screen([cave(t), t.box(t.v.page === 'campaign' ? ladder() : t.v.page === 'custom' ? choose() : home(), { look: 'view', key: 'view' })], t.still() ? 'calm' : '');
   }
   const help = t => ({ shade: 'scrim', look: 'panel help', kids: [
@@ -179,6 +187,6 @@ const OneMoreTable = (() => {
     nothing: (t, e) => { if (!t.front && !t.ending) touch(t, t.within('table', e, 18) ? 'bank' : ''); },
     won: t => { const r = t.ending && t.ending.result, W = r && r.winners || [], names = t.ending && t.ending.names || [], name = s => names[s] || 'Player ' + (s + 1), you = names.findIndex(n => /^you$/i.test(n)); return !r ? null : { key: 'end', lost: lost(t, W), colours: W.map(colourOf).concat('#ffffff', '#ffd45e'), words: W.length === 1 && W[0] === 0 && t.view && D.campaign[t.view.camp] ? `You beat ${TL.campaign.said(D.campaign[t.view.camp].name)}!` : W.length > 1 ? 'A shared win!' : you >= 0 ? 'You win!' : name(W[0]) + ' wins!' }; },
     settings: ['sound', { use: 'hints', key: 'hints' }, { use: 'headStart', key: 'head-start', label: `Second player starts with ${D.rules.headStart} gem`, note: 'Whoever goes second has it saved from the start. Counts from the next game.' }],
-    resets: [{ id: 'campaign', note: 'The rivals you beat' }, { id: 'game' }, { id: 'choices', note: 'Prompts above the table, and the second player’s gem', keys: ['hints', 'games-finished', 'head-start'] }],
+    resets: [{ id: 'campaign', note: 'The rivals you beat' }, { id: 'game' }, { id: 'choices', note: 'The custom game, prompts above the table, and the second player’s gem', keys: ['hints', 'games-finished', 'head-start', 'look-choices'] }],
   };
 })();

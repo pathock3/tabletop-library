@@ -19,14 +19,12 @@ function played(W, { seed = 1, levels = ['skilled', 'skilled'], options = {}, le
 test('One More…: what a turn and a game are remembered by', () => {
   const id = 'one-more', s = { style: 'cautious' }, win = (me, more) => got(world(id), s, Object.assign({ memo: { 0: me, 1: {} } }, more));
   assert.ok(win({ bank: 10 }, { over: false, winners: [] }).includes('bank-10')); assert.ok(!win({ bank: 9 }).includes('bank-10'));
-  assert.ok(win({ behind: 5, boom: 2 }).includes('comeback')); for (const no of [win({ behind: 4 }), win({ behind: 9 }, { winners: [1] }), win({ behind: 9 }, { players: [ME, CASUAL] }), win({ behind: 9 }, { winners: [0, 1] })]) assert.ok(!no.includes('comeback'));
-  assert.ok(win({ behind: 0 }).includes('no-boom')); assert.ok(!win({ boom: 1 }).includes('no-boom')); assert.ok(!has(id, 'no-boom', s, { memo: { late: true, 0: {} } }), 'a game begun before there were notes');
-  const W = world(id), beat = (style, level = 'skilled', winners = [0]) => got(W, { style }, { players: [ME, bot(level)], winners }).filter(g => g === 'styles'); beat('cautious'); beat('cautious'); beat('balanced', 'capable'); beat('balanced', 'expert', [1]); beat('balanced', 'master'); assert.equal(W.TL.achievements.list(id).find(g => g.id === 'styles').has, 1);
-  beat('balanced', 'expert'); assert.deepEqual(beat('aggressive'), ['styles']);
+  assert.ok(win({ brink: 1, boom: 2 }).includes('comeback')); for (const no of [win({}), win({ brink: 1 }, { winners: [1] }), win({ brink: 1 }, { players: [ME, CASUAL] }), win({ brink: 1 }, { winners: [0, 1] })]) assert.ok(!no.includes('comeback'));
+  assert.ok(win({}).includes('no-boom')); assert.ok(!win({ boom: 1 }).includes('no-boom')); assert.ok(!has(id, 'no-boom', s, { memo: { late: true, 0: {} } }), 'a game begun before there were notes');
   // the notes themselves, over whole games
   let booms = 0, banks = 0; for (let seed = 1; seed <= 12; seed++) {
-    const V = world(id), R = V.box.OneMoreRules, sum = [{}, {}]; const g = played(V, { seed, until: (q, m) => { const sc = R.scores(q); [0, 1].forEach(i => { sum[i].behind = Math.max(sum[i].behind || 0, sc[1 - i] - sc[i]); }); return false; } });
-    const end = R.scores(g.s); [0, 1].forEach(i => { assert.ok(g.memo[i].behind >= Math.max(0, end[1 - i] - end[i]) && g.memo[i].behind >= sum[i].behind); assert.ok((g.memo[i].bank || 0) <= end[i]); banks = Math.max(banks, g.memo[i].bank || 0); booms += g.memo[i].boom || 0; });
+    const V = world(id), R = V.box.OneMoreRules, sum = [{}, {}]; const g = played(V, { seed, until: (q, m) => { const sc = R.scores(q); [0, 1].forEach(i => { if (sc[1 - i] > sc[i] && sc[1 - i] >= 17) sum[i].brink = 1; }); return false; } });
+    const end = R.scores(g.s); [0, 1].forEach(i => { assert.ok(!sum[i].brink || g.memo[i].brink); if (end[1 - i] > end[i]) assert.ok(g.memo[i].brink); assert.ok((g.memo[i].bank || 0) <= end[i]); banks = Math.max(banks, g.memo[i].bank || 0); booms += g.memo[i].boom || 0; });
   }
   assert.ok(banks >= 4 && booms > 5, banks + ' ' + booms);
 });
@@ -89,9 +87,10 @@ test('Advanced Counting: 7×7, and a big level with no mistake, also from the re
 test('the campaigns: one gold for each opponent, in order, under the names the game has for them; the top level beaten in a custom game counts for all', () => {
   for (const id of ['one-more', 'blockzilla', 'flip-wizard', 'gladiators', 'treasures-of-time', 'zombie-force-2', 'mountaineering', 'fossil-frenzy', 'mini-roll-writes']) {
     const W = world(id), A = W.TL.achievements, L = plain(W.G.campaign.levels), gold = plain(A.list(id)).filter(g => g.tier === 'gold'), last = gold[gold.length - 1].id === 'hard'; assert.equal(gold.length, L.length, id);
-    gold.forEach((g, i) => { if (i === L.length - 1 && last) return assert.match(g.text, new RegExp(`${L[i].name}|${W.TL.rivals.name('master')}`)); assert.equal(g.id, 'beat-' + L[i].id); assert.equal(g.title.toLowerCase(), 'beat ' + L[i].name.toLowerCase(), id); });
+    gold.forEach((g, i) => { if (i === L.length - 1 && last) return assert.match(g.text, new RegExp(`${L[i].name}|${W.TL.rivals.name('master')}|level 5`)); assert.equal(g.id, 'beat-' + L[i].id); assert.equal(g.title.toLowerCase(), 'beat ' + L[i].name.toLowerCase(), id); });
     W.TL.store(id).setJSON('campaign', { beaten: L.slice(0, 2).map(l => l.id) }); assert.deepEqual(plain(A.before(id).map(r => r.goal.id)), gold.slice(0, 2).map(g => g.id), id);
-    const s = new Proxy({}, { get: () => undefined }); if (last) { const V = world(id), all = got(V, s, { players: [ME, bot('master')] }); for (const g of gold) assert.ok(all.includes(g.id), id + ' ' + g.id); assert.equal(V.TL.achievements.tier(id), 'gold'); }
+    const s = new Proxy({}, { get: () => undefined }); if (last && id !== 'one-more') {          // (One More…: the campaign only, as its other four say)
+      const V = world(id), all = got(V, s, { players: [ME, bot('master')] }); for (const g of gold) assert.ok(all.includes(g.id), id + ' ' + g.id); assert.equal(V.TL.achievements.tier(id), 'gold'); }
   }
 });
 

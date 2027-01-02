@@ -6,7 +6,7 @@ const { read, loadToolkit, piecesProblems } = require('../../../tests/helpers');
 const { golden } = require('../../../tests/golden');
 
 const TL = loadToolkit();
-for (const f of ['data', 'pieces', 'theme', 'table', 'bots', 'game']) vm.runInThisContext(read(`games/one-more/${f}.js`), { filename: `games/one-more/${f}.js` });
+for (const f of ['data', 'pieces', 'theme', 'people', 'table', 'bots', 'game']) vm.runInThisContext(read(`games/one-more/${f}.js`), { filename: `games/one-more/${f}.js` });
 const { GAME_DATA, OneMoreGame: G, OneMorePieces: P, OneMoreRules: Rules, OneMoreBots: Bots } = vm.runInThisContext('({ GAME_DATA, OneMoreGame, OneMorePieces, OneMoreRules, OneMoreBots })');
 
 const Rivals = Bots.Rivals, LEVELS = TL.rivals.LEVELS, styled = (L, style) => Object.assign({}, GAME_DATA.dials[L], GAME_DATA.styles.find(x => x.id === style));
@@ -54,7 +54,7 @@ test('a rematch seats the loser first (after a tie, whoever went second); a fini
 // a position for the computer players: a mine and b theirs saved, d at risk, T booms in the game, o of them drawn, G gems in the pile
 const place = (a, b, d, T, o, G) => ({ me: 0, scores: [a, b], race: true, target: 20, counts: { atRisk: d, gemsInDraw: G, boomsInDraw: T - o, drawCount: G + T - o, boomsOut: o, boomTotal: T, saved: a + b } });
 // how many gems a level banks at, from 0 saved against b, in the mood that luck gives it ([0 to 1: right if under its share, 0 to 1: bold if under its share])
-const RIGHT = [0, 0], CAREFUL = [.999, .999], BOLD = [.999, 0], stop = (L, luck, b = 0, T = 6, o = 0, G = 38) => { let d = 1; while (d < G && Bots.decide(Object.assign(place(0, b, d, T, o, G - d), { luck }), L) === 'dig') d++; return d; };
+const RIGHT = [0, 0], CAREFUL = [.999, .999], BOLD = [.999, 0], stop = (L, luck, b = 0, T = 6, o = 0, G = 38, nerve = .999) => { let d = 1; while (d < G && Bots.decide(Object.assign(place(0, b, d, T, o, G - d), { luck, nerve }), L) === 'dig') d++; return d; };
 const BEST = styled('master', 'balanced');
 test('computer players: The Dragon plays the best there is in the race for two', () => {
   // by hand: 18 each, one at risk, one gem and one boom in the pile. Saving makes it 19 to 18, and x = 1/2 · 1/2 (they find the gem: a tie) + 1/2 · (1/2 + 1/2 · x), so x = 2/3
@@ -74,7 +74,7 @@ test('the five levels: one player in three moods, and none of them passes up a b
       assert.equal(Bots.decide(Object.assign(place(17, 5, 3, 6, 0, 13), { luck }), L), 'bank', 'banking wins'); assert.equal(Bots.decide(Object.assign(place(3, 5, 0, 6, 0, 30), { luck }), L), 'dig', 'nothing to bank');
       assert.equal(Bots.decide(Object.assign(place(3, 5, 2, 1, 0, 0), { luck }), L), 'bank', 'only booms left');
     }
-    if (L.right < 1) { assert.equal(stop(L, RIGHT), 6, 'right'); assert.ok(stop(L, CAREFUL) <= 2, 'careful'); assert.ok(stop(L, BOLD) > 9, 'bold'); }
+    if (L.right < 1) { assert.equal(stop(L, RIGHT), 6, 'right'); assert.ok(stop(L, CAREFUL) <= 2, 'careful'); assert.ok(stop(L, BOLD) > 9, 'bold, and steady all the way'); for (const [nerve, at] of [[.34, 7], [.44, 9], [.1, 6]]) assert.equal(stop(L, BOLD, 0, 6, 0, 38, nerve), at, 'a chance to bank after every gem past the best moment, more with more at risk'); }
   }
 });
 
@@ -123,7 +123,7 @@ test('a main menu of its own, and the computer at its own pace', () => {
   assert.equal(G.botWait(s, s.turn, 'skilled'), GAME_DATA.pace.botStart, 'a beat before its first card');
   s = TL.apply(G, s, s.turn, { move: 'dig' }).state;
   const w = G.botWait(s, s.turn, 'skilled');
-  assert.ok(s.phase === 'boomed' ? w === GAME_DATA.pace.boomAutoMs : w >= GAME_DATA.pace.botSave, 'then its draws and its bank, at its own pace');
+  assert.ok(s.phase === 'boomed' ? w === GAME_DATA.pace.boomAutoMs : w >= GAME_DATA.pace.botDraw, 'then its draws and its bank, at its own pace');
 });
 
 test('the 1-gem start: only the second of two, only when the setting is on; it makes the race nearly even', () => {
@@ -133,4 +133,21 @@ test('the 1-gem start: only the second of two, only when the setting is on; it m
   }
   const first = options => { const s = TL.newGame(G, { seats: 2, seed: 1, options }); return Math.round(100 * Bots.chances(G.viewFor(s, s.turn)).dig); };
   assert.equal(first({}), 54, 'with the best play on both sides'); assert.equal(first({ headStart: true }), 51);
+});
+
+// Patrick, January 2, 2027: "if it's like a no-brainer for them to flip it, it should go pretty quickly. If the chances of them banking are starting to go up, then they can slow down"
+test('a computer digs like a person: quick at first, slower near the moment it stops, a pause and a word before its last card, and never on and on', () => {
+  const P = GAME_DATA.pace; let longest = 0, words = 0, quick = 0;
+  for (let seed = 1; seed <= 60; seed++) for (const l of ['casual', 'skilled', 'master']) for (let s = TL.newGame(G, { seats: 2, seed }); !s.over;) {
+    const mv = TL.bots.choose(G, s, s.turn, l), w = G.botWait(s, s.turn, l), says = G.botSays(s, s.turn, l), g = s.zones.dug.items.length, next = TL.apply(G, s, s.turn, mv).state;
+    if (mv.move === 'dig' && g) {
+      assert.ok(w >= P.botDraw && w <= P.botNear[0]); if (w === P.botDraw) quick++; longest = Math.max(longest, g);
+      if (says) { words++; assert.equal(w, P.botNear[0]); if (!next.over && next.phase === 'turn' && next.turn === s.turn && next.news !== 'refresh') assert.equal(TL.bots.choose(G, next, next.turn, l).move, 'bank', 'one more, and it is a gem: it banks'); }
+    } else assert.equal(says, '');
+    s = next;
+  }
+  assert.ok(words > 50 && quick > 200, words + ' ' + quick); for (const c of GAME_DATA.campaign) assert.ok(c.says.think.every(x => /one more/i.test(x)));
+});
+test('five gem people, each with a face for every mood, and nothing that leans on the page', () => {
+  const all = new Set(); for (const c of GAME_DATA.campaign) for (const m of ['', 'happy', 'smug', 'worried']) { const x = OneMorePeople.draw(c.id, m); assert.ok(x.length > 1000 && !/NaN|undefined|url\(|href/.test(x), c.id + ' ' + m); all.add(x); } assert.equal(all.size, 20);
 });

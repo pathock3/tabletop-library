@@ -30,7 +30,8 @@ Every file in the engine, what it is for, and where to find more. The comment at
 | `engine/scene-loose.js` | Its pieces that lie above the table and fly from place to place: `t.loose`, with light and sparks (`flash`, `burst`). |
 | `engine/scene-film.js` | Its short films above the table: `t.film`, `t.filming` (Torn Treasure's two halves that fly together, its chest), and a story in steps with a touch between them, `t.steps` (a round of Pokémon Roll!). |
 | `engine/scene-pile.js` | A small pile whose cards fly out, lie side by side and big, and fly back into it: `t.fromPile`, `t.lent` (Pokémon Roll!'s caught cards). |
-| `engine/scene-rivals.js` | Who you are playing: a rival's picture at the table, the card about them with its bars and your record, what they say and how they look, the choice of one for a custom game: `t.face`, `t.about`, `t.rivalPick`. |
+| `engine/scene-rivals.js` | Who you are playing: a rival's picture at the table, the card about them with its bars and your record, what they say and how they look: `t.face`, `t.about`, `t.rivalPick`. |
+| `engine/scene-setup.js` | The page a game is set up on, the same in every game: `t.setUp`, `t.pick`, `t.levelPick` (`spec/setup-page.md`). |
 | `engine/scene-room.js` | A room painted in pixels that fills a screen of any shape, with things in it to touch: `t.room` (Pokémon Roll!'s Hall of Fame). |
 | `engine/full.js` | The page as tall as the screen when iOS, from the Home Screen, lays it out short by the status bar. |
 | `engine/scene-win.js` | The party when somebody wins, in every game: `won(t)` in its table; what everybody has at the end, row by row: `t.podium`. |

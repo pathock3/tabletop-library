@@ -10,7 +10,7 @@ h1, h2, h3 { font-family: var(--serif); }
 .btn.gold, .btn.armed { background: linear-gradient(#ffe6a0, #e8b84a 55%, #c4902a); color: var(--ink); border: 0; box-shadow: 0 6px 0 #7a5410, 0 12px 22px #0008; font-size: 24px; min-height: 66px; }
 .btn.gold:active { transform: translateY(5px); box-shadow: 0 1px 0 #7a5410; }
 .btn.alt { background: #ffffff14; }
-.btn.sm { min-height: 48px; font-size: 17px; padding: 0 16px; }
+.t-screen.setup { justify-content: center; } .btn.sm { min-height: 48px; font-size: 17px; padding: 0 16px; }
 .btn[disabled] { opacity: .4; pointer-events: none; }
 .chip { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 17px; font-weight: 700; background: #ffffff14; border: 2px solid #ffffff30; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-align: center; }
 .chip.on { background: linear-gradient(#ffe6a0, #e8b84a); color: var(--ink); border-color: #fff3; }

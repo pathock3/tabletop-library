@@ -55,23 +55,29 @@ None so far.
 
 | The rival | Level's id | Right | Style | A player who goes by the plain odds wins | Perfect play wins |
 |---|---|---|---|---|---|
-| Pebble | `casual` | 10% of turns | Cautious | 80% | 81% |
-| Flint | `capable` | 25% | Cautious | 74% | 75% |
-| Ruby | `skilled` | 50% | Aggressive | 63% | 66% |
+| Pebble | `casual` | 10% of turns | Cautious | 73% | 81% |
+| Flint | `capable` | 25% | Cautious | 67% | 75% |
+| Ruby | `skilled` | 50% | Aggressive | 57% | 66% |
 | Sapphire | `expert` | 75% | Balanced | 54% | 58% |
 | The Dragon | `master` | always | none | 46% | 50% |
 
-(60,000 games each against `bots.js`, taking turns to start, a tie counting half.)
+(Taking turns to start, a tie counting half. The plain odds: 2,000 games each after the change to bold turns of January 2, 2027, before it 80, 74, 63, 54 and 46; perfect play: 60,000 games each, from before it.)
 
 - **Styles** (Patrick, January 1, 2027, his yes to three): `styles` in `data.js` says how many of a computer's wrong turns are bold: Cautious 20%, Balanced 50%, Aggressive 80%. In a custom game you choose one, "but it defaults to random style", drawn once for each game. The style hardly changes how hard a level is, except that the first two levels are harder when Aggressive (you win 75% and 71%).
 - **Level and style are said** on each rival of the campaign and under the computer's score ("when picking a campaign level, as well as inside a campaign or custom level, it should say the opponent's difficulty level and play style"). The best level never goes wrong, so it has no style.
-- **You see who you are playing**: the rival's gem (the bomb for The Dragon) stands across from their pile, where a touch banks nothing, and opens the card about them; on an iPhone it is small, in the corner. In a custom game the computer has the rival's name too, so a game against another rival is a game against somebody new (see Who goes first).
-- **Rivals with a voice and a face** (Patrick, January 1, 2027: "build all of it"): each one speaks when it banks or loses three gems or more (`talk` in `data.js`), when you bank three, and at the end; its gem looks happy, smug or worried by the gems saved; the card has the bars Judgment (turns played right) and Nerve (whether its other turns are too careful or too bold) and your record. The lines (`says`) and faces are Claude's drafts. All of it goes by what is on the table: the mood of a turn stays hidden. `spec/rivals.md` says how to take any of it away.
+- **You see who you are playing**: the rival's picture stands across from their pile, where a touch banks nothing, and opens the card about them; on an iPhone it is small, in the corner. In a custom game the computer has the rival's name too, so a game against another rival is a game against somebody new (see Who goes first).
+- **Rivals with a voice and a face** (Patrick, January 1, 2027: "build all of it"): each one speaks when it banks or loses three gems or more (`talk` in `data.js`), when you bank three, and at the end; its face is happy, smug or worried by the gems saved; the card has the bars Judgment (turns played right) and Nerve (whether its other turns are too careful or too bold) and your record. The lines (`says`) and faces are Claude's drafts. All of it goes by what is on the table: the mood of a turn stays hidden. `spec/rivals.md` says how to take any of it away.
 - **All five are one player** who knows the exact chance of winning from every position in the race for two (`chances` in `bots.js`, worked out once, in about a tenth of a second). It banks at 6 on a new pile, and far behind it risks 10 or more.
-- **The mood is given at the start of a turn and kept all turn.** Careful banks after a gem or two; bold digs far past the right moment, mostly into a boom. Any of them banks when that wins the game.
+- **The mood is given at the start of a turn and kept all turn.** Careful banks after a gem or two. Bold digs past the best moment to stop, with a chance to bank after every gem: 5% for each gem at risk (`push` in `data.js`), so 30% at 6 and 50% at 10. Any of them banks when that wins the game.
+- **Why that chance** (Patrick, January 2, 2027, when Pebble drew 17 gems and had not banked): "They should push more than usual, but they should still have like a % chance to bank every time, and that the chance of them banking should increase the more they stand to lose." Before, a bold turn dug on until about 30 gems, so into a BOOM. Now about 1 turn in 100 or fewer reaches 12 gems. The size is ours; at 5% the steps of the campaign stay even enough.
+- **They dig like a person** (Patrick, January 2, 2027: "if it's like a no-brainer for them to flip it, it should go pretty quickly. If the chances of them banking are starting to go up, then they can slow down … pause, and then like one more"): `botNear` in `data.js`, `toGo` in `game.js`. With 4 gems or more at risk the rival says so before its last card (`says.think`, the engine's `botSays`): a gem, and it banks; a BOOM, and it is all gone. So that pause does tell you they are about to stop, as it would at a table.
 - The mood comes from the game's seed and the turn's number (`luck` in `game.js`), so Undo, a reload and a save opened later give the same one. It is not shown, and only the seat whose turn it is finds it in its view.
 - **With three or more players** (not on the Custom game page) the exact chance cannot be worked out, so right means the odds, played boldly, as Hard did; the moods are the same. That is Claude's reading: Patrick asked only about one on one.
 - **On the Custom game page Play the AI holds the styles, Random lit, and the five rivals, each of which starts the game.** So a game still starts with one tap. Upright they stand three and two, sideways in one row. - **Before this there were Easy, Medium and Hard** (December 31, 2026), and for a morning the levels went by the rivals' names. Hard is The Dragon, move for move. A game saved on Easy or Medium plays on at Ruby's or Sapphire's level, the ones about as strong, in that rival's style; a campaign game keeps its rival (`oldLevels` in `data.js`).
+- **Gem people** (Patrick, January 2, 2027: "I'm down for them to be like gem people or something, but not just a regular gem with a smiley face"): `people.js` draws the five as people cut from stone, each with four faces. Who they are is Claude's: Pebble with a hat, scarf and lantern, Flint with a miner's helmet and a beard, Ruby with goggles and a pickaxe, Sapphire with a crown, The Dragon with its hoard.
+- **No line about them** (Patrick, the same day: "I don't think the different characters in one more need a sentence fragment to explain their personality. It already says if they're cautious or aggressive"): no `what` in `campaign`. They still speak in bubbles.
+- **High scores** (Patrick, the same day): the most gems you have saved against each rival, won or not, on the Campaign page and at the end of a game (`high: true`, `t.high`; the record is the engine's).
+- **Out of the dark** was his to keep as an extra one, "and consider if that's really the best design for a comeback one". Five behind happened in 1 win of 4 without anybody noticing. Winning it in one great turn from behind came in 1 game of 100 to 300. A rival three gems from winning is a moment you see coming.
 
 ## Settings (2026-12-25)
 
@@ -101,7 +107,7 @@ Its world: glass in an empty cave, with an echo. Each gem of a run rings higher,
 
 ## Achievements (January 1, 2027)
 
-Gold is the campaign, one for each opponent, as in Torn Treasure (Patrick, December 31, 2026: "it's more fun if you can get multiple achievements along the way"). The last, **Nerves of steel**, also comes from The Dragon beaten in a custom game, and then counts for them all; a win shared with it does not count. Platinum and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
+Gold is the campaign, one for each opponent, as in Torn Treasure (Patrick, December 31, 2026: "it's more fun if you can get multiple achievements along the way"). The last reads like the others, "Beat The Dragon", and comes from the campaign only (Patrick, January 2, 2027: "It should match what the other ones say. Win level 5 of the campaign"; it was Nerves of steel, from a custom game too; its id is still `hard`, so who has it keeps it). He also dropped **I know your type** (three styles beaten). Platinum and the extra one are Claude's ideas; Patrick: "just implement them. … the next time I get into playtesting one of these games, I'll see what achievements are there, and we'll refine them from there."
 
 How often in one game, for a good player (three turns in four played right) and for a perfect one:
 
@@ -109,8 +115,7 @@ How often in one game, for a good player (three turns in four played right) and 
 |---|---|---|
 | One more… one more… | bank 10 gems in a turn | 1 in 10, 1 in 7 |
 | The hoard is yours | The Dragon twice in a row, by the record kept of every rival | 1 in 6, 1 in 4 |
-| Out of the dark | win on Skilled or harder after being 5 behind | 1 in 10, 1 in 8 |
-| I know your type | a Cautious, a Balanced and an Aggressive rival on Skilled or harder, over all games (The Dragon has no style) | each more than half the time |
+| Out of the dark (extra) | win on Skilled or harder after your rival was ahead with 17 gems or more | 1 in 50 to 100: one to keep for good |
 | Quiet cave (extra) | win on Skilled or harder with no BOOM of your own | 1 in 60, 1 in 50: luck |
 
-In `achievements.js` (its `watch` remembers each player's best bank, how far behind they have been and their BOOMs); how: `spec/achievements.md`.
+In `achievements.js` (its `watch` remembers each player's best bank, whether a rival ahead of them was 3 gems from winning, and their BOOMs); how: `spec/achievements.md`.

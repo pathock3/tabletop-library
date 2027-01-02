@@ -296,5 +296,5 @@ test('Play online is on the main menu of every game with a seat for somebody els
   const { GAMES, world } = require('./pages');
   for (const id of GAMES) { const { G } = world(id); if (G.seats.max < 2) { assert.ok(!(G.table && G.table.versus), id); continue; }
     if (!(G.table && G.table.front)) continue;          // (the engine's own New game screen: above)
-    assert.ok(G.table && G.table.versus && typeof G.table.versus.start === 'function', id + ': versus in its table'); assert.match(fs.readFileSync(path.join(ROOT, 'games', id, 'table.js'), 'utf8'), /do: 'versus'|TL\.table\.versus\(\)/, id); }
+    assert.ok(G.table && G.table.versus && typeof G.table.versus.start === 'function', id + ': versus in its table'); assert.match(fs.readFileSync(path.join(ROOT, 'games', id, 'table.js'), 'utf8'), /do: 'versus'|online: true|TL\.table\.versus\(\)/, id); }
 });

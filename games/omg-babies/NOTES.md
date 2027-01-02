@@ -32,7 +32,7 @@ The afternoon dice are the engine's solid dice, with the six pictures on their s
 None so far.
 
 ## Continue and friends in computer seats (Dec 24)
-- The main menu shows Continue when a game is saved and unfinished; Start the day! asks once more before it replaces it.
+- The main menu shows Continue when a game is saved and unfinished. New game opens a page of its own for the players, the level and the rounds (`spec/setup-page.md`; on the main menu until January 1, 2027); Start the day! there asks once more before it replaces it.
 - Every parent is an engine seat. Online, the host can hand a computer parent (with its babies) to a friend and take it back; the friend plays their own turns from their own screen and sees a recap of what everyone did since their last turn. The computer picks up mid-turn if it gets the seat back.
 
 ## Settings (2026-12-25)
@@ -73,7 +73,7 @@ Changes Claude made on its own when Patrick asked for every game to be reviewed 
   Everyone starting with 5 tips it the other way (the first player, who picks Goals first, wins 31% of four-player games). To go back: `startEnergy: 1`.
 - **On an iPhone the dice, Reroll and Finish afternoon stay on the screen** with a full Home and ten dice (they were under its edge from four babies on, with nothing to say so). Only there, babies are smaller from the fourth on, and dice are a little smaller. A rival's "Joy · best" stays on one line everywhere.
 - **What happened is said plainly.** The night table starts from the morning and adds up: what you did, the dice, the night with how much 💩 (Joy and Energy as they really changed, since both stop at 0). The recap says where each parent's Joy came from and went. The morning's tiles say what a baby and Daycare do, and when the tenth die is reached; the last afternoon says that only Joy counts.
-- **Several people at one iPad** (the chip "Just you ▸" on the main menu: 1 to 4 of the players; Patrick's rule of December 27, 2026 for every game, which this one still missed). Turns go round on the one screen: the Home shown is that of whoever's turn it is, with their name on it, and the recap opens with what the others did. Everything is public, so there is no pass-the-iPad screen. Play online starts with one person at each device, as before.
+- **Several people at one iPad** (New game, People at this iPad: 1 to 4 of the players; Patrick's rule of December 27, 2026 for every game, which this one still missed). Turns go round on the one screen: the Home shown is that of whoever's turn it is, with their name on it, and the recap opens with what the others did. Everything is public, so there is no pass-the-iPad screen. Play online starts with one person at each device, as before.
 
 ## Patrick's review (December 31, 2026)
 

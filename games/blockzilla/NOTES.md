@@ -21,7 +21,7 @@ Patrick's abstract area game for 2 to 4 players. Built December 27, 2026 from hi
 
 ## The campaign (Patrick, December 31, 2026)
 
-"Blockzilla, you open it up and it has a very complicated screen for starting a new game." So the main menu has Campaign first, and all there was to set is behind Custom game, unchanged, with Play online. He said yes to these five: Mini square against somebody much easier than Easy, Basic square against Easy, Basic hex between Easy and Medium, Advanced square against Medium, Advanced hex against Hard. One game each; beating one outright opens the next, a tie doesn't.
+"Blockzilla, you open it up and it has a very complicated screen for starting a new game." So the main menu has Campaign first, and all there was to set is behind Custom game, with Play online (calmer since January 1, 2027: an opponent's level opens on a touch, the number of games is under More options; `spec/setup-page.md`). He said yes to these five: Mini square against somebody much easier than Easy, Basic square against Easy, Basic hex between Easy and Medium, Advanced square against Medium, Advanced hex against Hard. One game each; beating one outright opens the next, a tie doesn't.
 
 - "When the first difficulty level is called easy, and you have to replay it 3 times, that can make you feel dumb": the first one is there to be beaten. How often a newcomer wins: below.
 - Harder but not much longer, as he asked the same day: about 4, 9, 5, 16 and 8 turns each on levels 1 to 5, because a hex turn is four pieces. Rumbles is the longest.

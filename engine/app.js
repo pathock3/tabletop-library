@@ -362,6 +362,7 @@
       for (const i of botSeats) {
         const d = drivers[i] || (drivers[i] = new TL.bots.Driver());
         if (d.busy) continue;
+        const aloud = G.botSays && G.botSays(state, i, players()[i].level); if (aloud && table.muse) table.muse(i, aloud);          // (what a rival says while it thinks: says.think)
         d.schedule(() => {
           if (shell.busy() || (table.reading && table.reading())) { setTimeout(tick, 400); return; }
           if (screen !== 'table' || passive || G.isOver(state) || !TL.active(G, state).includes(i)) { tick(); return; }

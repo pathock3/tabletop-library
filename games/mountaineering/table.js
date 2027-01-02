@@ -3,7 +3,7 @@
    ===================================================================== */
 const MountaineeringTable = (() => {
   const D = GAME_DATA, E = Climb;
-  const { Rivals } = ClimbBots, LEVELS = () => Rivals.levels.map(l => [l.id, l.name]), cls = (...a) => a.filter(Boolean).join(' '), colour = i => D.colours[i][1], dieColour = id => D.dice.find(d => d[0] === id)[1];
+  const { Rivals } = ClimbBots, cls = (...a) => a.filter(Boolean).join(' '), colour = i => D.colours[i][1], dieColour = id => D.dice.find(d => d[0] === id)[1];
   const you = n => n === 'You', what = ([n, f], ends) => t => t.row(ends ? t.token(ends === 'peak' ? '🚩' : ends === 'star' ? '⭐' : 'fall', ends) : [t.token(n ? '+' + n : '–', 'n'), t.token(f ? '😓' : ' ', 'f')], 'does');
 
   // the fewest turns to the peak alone, on this device: { <mountain>: { turns, before: the best until then, game: whose end it knows } }
@@ -32,15 +32,14 @@ const MountaineeringTable = (() => {
   }
   function setUp(t) {
     const c = choices(t);
-    return t.paged([
-      t.head('Custom game'),
-      t.col([
-        t.choice(c.who, [['solo', 'Alone'], ['bots', 'Computers'], ['here', 'One iPad']], who => put(t, { who })),
-        c.who === 'solo' ? (bests(t)[c.mountain] ? t.text(`Your best: **${bests(t)[c.mountain].turns} turns**`, 'best') : null) : t.stepper(c.n + ' climbers', Object.assign({ off: c.n <= 2 }, put(t, { n: c.n - 1 })), Object.assign({ off: c.n >= D.players[1] }, put(t, { n: c.n + 1 }))),
-        c.who === 'bots' ? t.choice(c.level, LEVELS(), level => put(t, { level }), 'levels') : null,
-        t.button('Climb', { look: 'big go', go: custom(t), confirm: t.again() }), t.button('Play online', { look: 'big', do: 'versus', confirm: t.again() }),
-      ], 'stack'),
-    ], 'custom');
+    return t.paged([t.head('Custom game'), t.setUp({
+      asks: [
+        { ask: 'Who do you climb with?', kids: [t.pick(c.who, [['solo', 'Alone'], ['bots', 'The computer'], ['here', 'Pass and Play']], who => put(t, { who })), c.who === 'bots' ? t.levelPick(c.level, level => put(t, { level })) : null],
+          note: c.who === 'solo' && bests(t)[c.mountain] ? `Your best: **${bests(t)[c.mountain].turns} turns**` : null },
+        c.who === 'solo' ? null : { ask: 'How many climbers?', kids: t.pick(c.n, Array.from({ length: D.players[1] - 1 }, (_, i) => [i + 2, String(i + 2)]), n => put(t, { n })) },
+      ],
+      play: custom(t), word: 'Climb', online: true,
+    })], 'custom');
   }
 
   // ---------------- the mountain ----------------

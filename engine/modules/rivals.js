@@ -13,8 +13,8 @@
        campaign: […]        the rivals, TL.campaign.ladder's list: { id, name, what: a line about them, level: one of the five, style, ai: { dials of its own }, who: [names, for several],
                             … anything that makes this level another game: a board, a size, a rule: the game reads Rivals.rival(s) for it,
                             face: '🐢', for a game that draws no picture of them, colour: of their speech bubble,
-                            says: { score, lose, yours, win, beaten, open } }     what they say, in their own voice: a line, or several, used in turn. score: they scored; lose: they lost a lot at once;
-                            yours: you scored; win, beaten: at the end; open: beside the way to them, once they can be played. A line left out is not said
+                            says: { score, lose, yours, win, beaten, open, think } }     what they say, in their own voice: a line, or several, used in turn. score: they scored; lose: they lost a lot at once;
+                            yours: you scored; win, beaten: at the end; open: beside the way to them, once they can be played; think: while it thinks, when the game says so (botSays in defineGame: (state, seat, level) => 'think' or nothing). A line left out is not said
        people: { Xena: 'Seldom surprised' }      where an entry of the campaign is several rivals (`who`): a line about each of them, by name; or { what, says }, so that each has a voice of their own too
        flawless: 'master'   the level that makes no mistakes, so it has no style to show (the top one; null: every level has one)
        old: { easy: 'skilled' }      levels this game had before, in people's saves, where the usual does not fit (easy: casual, medium: skilled, hard: master)
@@ -38,7 +38,7 @@
      Rivals.skills(level, s)      [{ name, value }]        Rivals.mood(view, seat, seats, winners)      '' | 'happy' | 'smug' | 'worried'
      Rivals.react(before, after, seats, bots, names, turn)      { seat, key } of the rival with something to say about what just changed, or null. Rivals.line(level, s, key, n, name): the words
      Your record against each: kept by app.js at the end of a game of one person against the computer, one entry a rival (rival:<id>), so two devices never undo each other's
-     Rivals.record(store, id)     { won, lost, tied, run: wins in a row, best } or null (never met)          Rivals.meet, Rivals.keep: app.js's
+     Rivals.record(store, id)     { won, lost, tied, run: wins in a row, best } or null (never met)     Rivals.high(store, id)   your high score against them, won or not: { best, before, fresh } or null          Rivals.meet, Rivals.keep: app.js's
      Rivals.start(level, style)      what starts a custom game against the rival of that level: { players, options }
      ...Rivals.game       in defineGame: levels, defaultLevel and rivals. Then the whole engine knows them: the new-game screen, the label on the campaign's page, the card about an opponent
    A game that has not moved to this keeps its own levels: easy, medium and hard work as they did.
@@ -108,6 +108,8 @@
     // ---- your record against each ----
     const KEY = id => 'rival:' + id, none = { won: 0, lost: 0, tied: 0, run: 0 }, idOf = (bots, i, s, names) => R.who(bots[i], s, (names || [])[i]).id;
     R.record = (store, id) => { const x = store.json(KEY(id)); return x ? { won: x.won | 0, lost: x.lost | 0, tied: x.tied | 0, run: x.run | 0, best: x.best } : null; };
+    // your high score against one of them, won or not: { best, before: what it was before the last game you finished, fresh: that game beat it }, or null
+    R.high = (store, id) => { const x = store.json(KEY(id)); if (!x || x.best === undefined || x.best === null) return null; const b = (x.was || {}).best, had = b !== undefined && b !== null; return { best: x.best, before: had ? b : null, fresh: had && x.best * up > b * up }; };
     R.meet = (store, s, bots, names) => { for (const i of Object.keys(bots)) { const id = idOf(bots, i, s, names); if (!store.json(KEY(id))) store.setJSON(KEY(id), Object.assign({}, none)); } };
     // the end of a game: bots: { seat: level }, seat: the person's. The same game once more (Undo after the end, a reload) takes the place of what it left before
     R.keep = (store, s, { game, bots, names, seat, winners, view }) => {

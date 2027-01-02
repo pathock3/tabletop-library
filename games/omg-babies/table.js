@@ -108,20 +108,31 @@ const OmgBabiesTable = (() => {
   function playersFor(c) {
     return Array.from({ length: c.bots + 1 }, (_, i) => (i < c.people ? { kind: 'human', name: c.people === 1 ? 'You' : 'Player ' + (i + 1) } : { kind: 'bot', level: c.level, name: D.names[(i - 1) % D.names.length] }));
   }
+  // a new game, one question after the other (Patrick, January 1, 2027; until then all of it stood on the main menu)
+  function setUp(t, c) {
+    const change = x => ({ run: () => t.save('settings', E.cleanSettings(Object.assign({}, c, x))) }), bots = c.bots + 1 - c.people, most = Math.min(D.limits.people[1], c.bots + 1), rounds = [...new Set([3, 5, 7, 9, 11, c.rounds])].sort((a, b) => a - b);
+    return t.paged([t.head('New game'), t.setUp({
+      asks: [
+        { ask: 'Who plays?', kids: [
+          t.part2('Players', t.pick(c.bots, [1, 3, 5, 7].map(n => [n, String(n + 1)]), bots => change({ bots, people: Math.min(c.people, bots + 1) }), { name: 'n' })),
+          t.part2('People at this iPad', t.pick(c.people, Array.from({ length: most }, (_, i) => [i + 1, i ? String(i + 1) : 'Just you']), people => change({ people }), { name: 'people' })),
+        ] },
+        bots > 0 ? { ask: bots === 1 ? 'The computer parent' : `The ${bots} computer parents`, kids: t.levelPick(c.level, level => change({ level })) } : null,
+      ],
+      more: { now: [c.rounds + ' rounds'], asks: [{ ask: 'How many rounds?', kids: t.pick(c.rounds, rounds.map(n => [n, String(n)]), rounds => change({ rounds })) }] },
+      play: start(t), word: 'Start the day!', online: true, look: ['go', ''],
+    })], 'custom');
+  }
   const start = (t, o) => { const c = Object.assign(settings(t), o); return { players: playersFor(c), options: { settings: c } }; };
   function front(t) {
     const c = settings(t), kept = t.savedGame(), going = !!kept && !kept.over;
-    const change = x => ({ run: () => t.save('settings', E.cleanSettings(Object.assign({}, c, x))) });
+    if (t.v.page === 'custom') return setUp(t, c);
     return t.screen([
       t.library('back'), t.title('OMG**Babies!**', 'logo'), t.text('Take care of babies. Roll the dice. Clean up the poop. Collect the most Joy!', 'tagline'),
       t.box([0, 7, 14].map((id, k) => t.art('baby', id, { look: 'bb', style: { left: [6, 36, 66][k] + '%', top: [18, 4, 22][k] + '%', 'animation-delay': k * .4 + 's' } })).concat(t.text('💩 ⭐ 🧸', 'toys')), 'crib'),
       t.col([
-        t.choice(c.bots, [1, 3, 5, 7].map(n => [n, `${n + 1} players`]), bots => change({ bots })),
-        t.row([t.choice(c.level, E.Rivals.levels.map(l => [l.id, l.name]), level => change({ level })), t.button(`${c.rounds} rounds ▸`, Object.assign({ look: 'chip' }, change({ rounds: c.rounds + 2 > 11 ? 3 : c.rounds + 2 }))),
-          t.button(`${c.people === 1 ? 'Just you' : c.people + ' people here'} ▸`, Object.assign({ look: 'chip' }, change({ people: c.people >= Math.min(D.limits.people[1], c.bots + 1) ? 1 : c.people + 1 })))], 'chips'),
         going ? t.button('Continue', { look: 'go', do: 'continue' }) : null,
-        t.button('Start the day!', { look: going ? '' : 'go', go: start(t), confirm: going ? 'Tap again to start a new game' : undefined }),
-        t.button('Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined }),
+        t.button('New game', { look: going ? '' : 'go', set: { page: 'custom' } }),
         t.row([t.button('How to play', { look: 'sky', open: 'how' }), t.button('Settings', { do: 'settings' }), t.achievements()], 'two'),
       ], 'stack'),
       t.credits(),
@@ -147,7 +158,7 @@ You take care of babies. The player with the most **Joy at any point** wins. Pla
     versus: { now: true, start: t => start(t, { people: 1 }) },          // (Play online: a friend takes a seat, in the game as it is set up)
     rivals: { look: 'own' },          // (the card about a computer parent looks like the game's other pop-ups)
     css: typeof OmgBabiesTheme === 'string' ? OmgBabiesTheme : '', art: { baby }, pieces, zones, ui, moves, screen, front, sheets, menu,
-    vars: { daycare: false }, carry: [['look-settings', 'omgbabies-settings']],
+    vars: { daycare: false, page: 'home' }, camera: { places: { home: { x: 0, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) }, carry: [['look-settings', 'omgbabies-settings']],
     errors: { energy: 'Not enough Energy', cost: 'You cannot pay for that', deck: 'No more babies', '*': 'Not allowed' },
     roll: { ms: 0, when: m => ['toAfternoon', 'reroll'].includes(m.args.a.type), throws: (t, m) => ({ keys: m.args.a.type === 'reroll' ? m.args.a.dice.map(dieId) : undefined }) },
     after(t, m, was) {

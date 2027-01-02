@@ -1,5 +1,10 @@
 # Changelog
 
+- **Every game: calmer set-up pages (Patrick, Jan 2).** One question at a time, everything about the computer together, the five levels always in one line, and what you rarely change folded under More options. Triathlon, OMG Babies! and Shadow Academy have a New game page instead of a main menu full of options.
+- **One More…: new rivals to look at (Patrick, Jan 2).** Five gem people with faces that change with the game, instead of gems with a smile. The line about each of them is gone: level and style say it.
+- **One More…: rivals bank more sensibly and dig like people (Patrick, Jan 2).** On a bold turn they have a chance to bank after every gem, and it grows with what they stand to lose, so nobody draws 17 in a row any more. They flip quickly while it is easy, slow down, and pause before one more.
+- **One More…: high scores (Patrick, Jan 2).** The most gems you saved against each rival, won or not, on the Campaign page and at the end of a game.
+- **One More…: achievements (Patrick, Jan 2).** Nerves of steel is now Beat The Dragon. Out of the dark is an extra one, for winning when your rival was three gems from it. I know your type is gone.
 - **Pokémon Roll!: Psyduck and Magikarp (Patrick, Jan 1).** Psyduck takes no damage from level 30 or higher only while it has allies: the last one left can be damaged by anyone. Magikarp deals 1 damage on a 1, 2 or 3, no longer only on a 1.
 - **Pokémon Roll!: a tidier victory page (Patrick, Jan 1).** The speech bubble holds only what the trainer says. Under it is one list: your turns and time, how many wild Pokémon you can face now, and where their team can be found.
 - **Pokémon Roll!: no more shield on Metapod and six other cards (Patrick, Jan 1).** It pushed the level out of its place. They still block: their ability says so.

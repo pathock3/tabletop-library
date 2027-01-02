@@ -134,7 +134,7 @@ test('Target Practice: a turn cannot be given up while there is a re-roll', () =
 test('Wizard Battleship, Pass & Play at one screen: both hide their numbers, one after the other; a cover between turns; and somebody wins', { skip }, async () => {
   const p = await page('mini-roll-writes', {}), g = () => JSON.parse(p.w.localStorage.getItem('tl2-mini-roll-writes-game')).state.g, cell = n => p.d.querySelector(`[data-key=cell-${n}]`) || [...p.d.querySelectorAll('.cell')][n - 1];
   try {
-    tap(p, button(p, /Wizard Battleship/)); tap(p, button(p, /Pass & Play/)); tap(p, button(p, /One game/)); tap(p, button(p, /^Play!/)); await later(60); tap(p, button(p, /^OK$/));
+    tap(p, button(p, /Wizard Battleship/)); tap(p, button(p, /Pass and Play/)); tap(p, button(p, /^More options/)); tap(p, button(p, /^One game/)); tap(p, button(p, /^Play!/)); await later(60); tap(p, button(p, /^OK$/));
     for (const who of [1, 2]) { assert.match(p.d.querySelector('.handoff').textContent, new RegExp('Pass to Player ' + who)); tap(p, button(p, /I'm ready/)); tap(p, cell(4)); tap(p, cell(9)); tap(p, button(p, /^Hide them/)); }
     assert.equal(g().phase, 'choose'); const first = g().turn;
     // Patrick, December 27, 2026: the next wizard's numbers wait behind "Pass to …" until they are ready

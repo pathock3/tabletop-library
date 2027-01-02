@@ -6,6 +6,7 @@ a { text-decoration: none; }
 .t-screen { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
 .btn { min-height: 56px; padding: 6px 18px; border-radius: 14px; font-size: 20px; font-weight: 800; background: #fff; box-shadow: 0 4px 0 #9db4c4; display: flex; align-items: center; justify-content: center; text-align: center; flex: none; width: 100%; }
 .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9db4c4; } .btn.go { background: #ffe600; box-shadow: 0 4px 0 #b39b00; font-size: 24px; min-height: 66px; font-style: italic; font-weight: 900; } .btn[disabled] { opacity: .5; }
+.t-paged { color: #fff; } .t-paged .t-head .chip { flex: none; padding: 0 18px; } .t-set-play .btn { color: #06263c; } .t-pick > .chip { background: #14486b; border: 1.5px solid #ffffff2e; } .t-pick > .chip.on { background: #ffe600; color: #06263c; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: none; }
 .libback { background: #06263ccc; border-color: #ffffff90; color: #fff; }
 /* the main menu */

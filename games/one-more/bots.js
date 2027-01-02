@@ -5,8 +5,8 @@
      (`chances`, worked out once, in about a tenth of a second, the first time a computer has something to decide) and takes the better of
      saving and digging. At a table of three or more, where that cannot be worked out, it weighs the gems at risk against the next card, boldly.
      At the start of a turn it is in one of three moods, as often as its level and style say, and stays in it all turn: right (the best move), careful (it also
-     banks when timid odds say so) or bold (it also digs when reckless odds say so). Every mood banks when that wins the game.
-     The mood comes from v.luck, two numbers that game.js fixes for the turn, so a move asked for twice, after Undo or a reload, is the same.
+     banks when timid odds say so) or bold (it digs on past the best moment to stop, with a chance to bank after every gem that grows with the gems it would lose). Every mood banks when that wins the game.
+     The mood comes from v.luck, two numbers that game.js fixes for the turn, and that chance from v.nerve, one for each gem of it, so a move asked for twice, after Undo or a reload, is the same.
    ===================================================================== */
 const OneMoreBots = (() => {
   const D = GAME_DATA, R = D.rules, GEMS = D.deck.gems, BOOMS = D.deck.booms, GOAL = R.race ? R.race.target : 0;
@@ -74,7 +74,7 @@ const OneMoreBots = (() => {
     if (c.saved + g >= GEMS && mine + g > bestOther) return 'bank';
     if (L.odds) return odds(c, L.odds) ? 'dig' : 'bank';
     const M = moodOf(L, v.luck), best = digs(v);
-    return (M === 'careful' ? best && odds(c, D.risk.careful) : M === 'bold' ? best || odds(c, D.risk.bold) : best) ? 'dig' : 'bank';
+    return (M === 'careful' ? best && odds(c, D.risk.careful) : M === 'bold' ? best || (v.nerve === undefined ? .5 : v.nerve) >= D.push * g : best) ? 'dig' : 'bank';
   }
   // this turn's mood: 'right', 'careful' or 'bold'
   const moodOf = (L, luck) => (!luck || luck[0] < L.right ? 'right' : luck[1] < L.bold ? 'bold' : 'careful');

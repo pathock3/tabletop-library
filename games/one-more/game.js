@@ -79,6 +79,14 @@
   // a computer's luck this turn, two numbers from 0 to 1: bots.js makes its mood of them. Fixed by the game's seed and the turn, so Undo, a reload and a
   // save opened later never roll it again; its own generator, so the deck and the shuffles never notice. Only whoever is to move sees it in the view: nobody reads a rival's mood
   const luck = s => { const r = TL.random({ rng: TL.seedFrom(['mood', s.moods, s.turnCount].join(':')) }); return [r.next(), r.next()]; };
+  // whether a bold turn goes on: a number from 0 to 1 for this gem of this turn, fixed in the same way
+  const nerve = (s, k = 0) => TL.random({ rng: TL.seedFrom(['nerve', s.moods, s.turnCount, Z.count(s, 'dug') + k].join(':')) }).next();
+  // how many more gems a computer would dig before it banks, if no boom comes: 1 is its last card. Counted up to n
+  function toGo(s, seat, level, n) {
+    const v = Game.viewFor(s, seat), L = Rivals.dials(level, s);
+    for (let k = 0; k <= n; k++) { const c = v.counts; if (decide(Object.assign({}, v, { nerve: nerve(s, k), counts: Object.assign({}, c, { atRisk: c.atRisk + k, gemsInDraw: c.gemsInDraw - k, drawCount: c.drawCount - k }) }), L) === 'bank') return k; }
+    return n + 1;
+  }
   const choose = (v, dials, moves) => (v.phase === 'boomed' ? moves.find(m => m.move === 'next') : moves.find(m => m.move === decide(v, dials)) || moves[0]);
 
   // ---------------- the cards on screen ----------------
@@ -141,7 +149,7 @@
     result: s => s.result,
     viewFor(s, seat) {
       const v = Z.view(s, seat, Game); delete v.moods;
-      return Object.assign(v, { me: seat, counts: counts(s), scores: scores(s), race: race(s), target: race(s) ? R.race.target : null, gemTotal: D.deck.gems }, seat === s.turn && !s.over ? { luck: luck(s) } : {});
+      return Object.assign(v, { me: seat, counts: counts(s), scores: scores(s), race: race(s), target: race(s) ? R.race.target : null, gemTotal: D.deck.gems }, seat === s.turn && !s.over ? { luck: luck(s), nerve: nerve(s) } : {});
     },
 
     moves: {
@@ -188,18 +196,17 @@
       return out;
     },
     bots: Rivals.bots(choose),
-    // the computer's pace, as the original screen had it: a beat before its first card, slower as the risk grows, a beat before it banks,
+    // the computer's pace: a beat before its first card, quick while it is an easy choice, slower near the moment it stops, a pause before its last card, a beat before it banks,
     // and a boom clears itself after a moment
     botWait(s, seat, level) {
       const P = D.pace;
       if (s.phase === 'boomed') return P.boomAutoMs;
       const dug = Z.count(s, 'dug');
       if (!dug) return P.botStart;
-      const v = Game.viewFor(s, seat);
-      if (decide(v, Rivals.dials(level, s)) === 'bank') return P.botSave;
-      const c = counts(s), pBoom = c.drawCount ? c.boomsInDraw / c.drawCount : 0, tension = Math.min(1, dug * pBoom * P.botTensionBy);
-      return Math.round(P.botDraw * (1 + P.botTension * tension));
+      const k = toGo(s, seat, level, P.botNear.length); if (!k) return P.botSave;
+      return Math.round(P.botDraw + Math.max(0, (P.botNear[k - 1] || 0) - P.botDraw) * Math.min(1, dug / P.botStakes));
     },
+    botSays: (s, seat, level) => (s.phase === 'turn' && Z.count(s, 'dug') >= D.pace.botStakes && toGo(s, seat, level, 1) === 1 ? 'think' : ''),
     table: OneMoreTable,          // (its table in Patrick's original layout: table.js, theme.js)
     reload: 'table',
     rematch: true,          // (against the same opponent, a new game from the main menu seats by the last result too)

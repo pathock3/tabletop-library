@@ -33,7 +33,7 @@
     var r = k.r, x = k.rec, n = x ? (x.won | 0) + (x.lost | 0) + (x.tied | 0) : 0, pic = '<span class="tlr-pic" aria-hidden="true"' + (k.open && r.colour ? ' style="background:' + esc(r.colour) + '"' : '') + '>' + (r.svg || '<span>' + esc(r.face || (k.open ? r.name.replace(/^The /, '').charAt(0) : '?')) + '</span>') + '</span>';
     if (!k.open) return '<div class="tlr-one shut">' + pic + '<span class="tlr-who"><b>Not met yet</b><small class="tag">' + esc(r.tag.split(' \u00b7 ')[0]) + '</small></span></div>';
     var got = n ? 'Won ' + (x.won | 0) + ' of ' + n : k.beaten ? 'Beaten' : 'Not played yet', stat = function (v, w) { return '<span><b>' + esc(v) + '</b>' + w + '</span>'; };
-    return '<details class="tlr-one"><summary>' + pic + '<span class="tlr-who"><b>' + esc(r.name) + '</b><small>' + esc(r.what) + '</small><small class="tag">' + esc(r.tag) + '</small></span><span class="tlr-got">' + got + '</span></summary><div class="tlr-more">'
+    return '<details class="tlr-one"><summary>' + pic + '<span class="tlr-who"><b>' + esc(r.name) + '</b>' + (r.what ? '<small>' + esc(r.what) + '</small>' : '') + '<small class="tag">' + esc(r.tag) + '</small></span><span class="tlr-got">' + got + '</span></summary><div class="tlr-more">'
       + r.bars.map(function (b) { return '<div class="tlr-bar" role="img" aria-label="' + esc(b[0]) + ': ' + Math.round(b[1] / 10) + ' of 10"><span>' + esc(b[0]) + '</span><i><i style="width:' + b[1] + '%"></i></i></div>'; }).join('')
       + (n ? '<div class="tlr-stats">' + stat(x.won | 0, 'won') + stat(x.lost | 0, 'lost') + (x.tied ? stat(x.tied, 'tied') : '') + stat(x.run | 0, 'in a row') + (x.best === undefined || x.best === null ? '' : stat(x.best, 'your best')) + '</div>' : '') + '</div></details>';
   }

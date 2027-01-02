@@ -334,7 +334,6 @@ const TornTreasureTable = (() => {
   // Pass & Play as it is set up: the names, how many, the board
   const boardOf = p => D.passBoards.find(b => b.id === (p.size || D.passBoardByPlayers[p.n])) || D.passBoards[0];
   const dealt = t => { const p = pass(t); return { players: p.names.slice(0, p.n).map(name => ({ kind: 'human', name })), options: { board: levelAt(boardOf(p).level) } }; };
-  const SEG = { look: 'seg', chip: 'opt' };
   function front(t) {
     const L = levels(t), beaten = L.filter(l => l.state === 'beaten').length, kept = t.saved && t.savedGame(), at = page => ({ set: { mode: page, page: kept ? 'resume' : page } });
     const home = () => t.box([t.library('libback'), t.grid([t.box(t.art('hero'), 'hero-art'), t.col([t.text('Torn\nTreasure', 'logo'), t.text('Peek. Flip. Match. Dig.', 'sub'), t.art('trail'),
@@ -347,11 +346,16 @@ const TornTreasureTable = (() => {
       return t.button('', { look: ['lvl', open ? '' : 'locked', s === 'beaten' ? 'done' : '', i === next ? 'next' : ''].filter(Boolean).join(' '), key: 'level-' + i, go: open ? { players: against(i), level: l.id } : undefined, kids: [t.art('mini', i), t.col([t.text(Cap(lvName(i)), 'lv-name'), t.text(TL.rivals.name(l.level) + (ch ? ' · ' + ch.what : ''), 'lv-rank'), tops.length ? t.row(tops.map((x, n) => t.text(`**${n + 1}.** ${signed(x.diff)} *(${x.me}–${x.them})*`, 'lv-top')), 'lv-tops') : null], 'lv-text'), t.box(s === 'beaten' ? t.text('✓ Beaten', 'pill ok') : open ? null : t.text('🔒', { look: 'lockmsg', label: 'Locked' }), 'state')] }); }), 'levels'),
       beaten === LV.length ? t.text('🏆 You have beaten every opponent.', 'sub allbeaten') : null]; };
     const passing = () => { const p = pass(t), kept = t => t.save('passplay', p), to = (name, v) => ({ run: t => { p[name] = v; kept(t); } }), size = boardOf(p), big = LV[levelAt(size.level)];
-      return [back(t), t.text('Pass & Play', 'h1'), t.text('Pass the device around the table.', 'sub'), t.text('Players', 'h2'), t.choice(p.n, Array.from({ length: D.players.max - D.players.min + 1 }, (_, n) => [n + D.players.min, String(n + D.players.min)]), n => to('n', n), SEG),
-        Array.from({ length: p.n }, (_, i) => t.row([t.box(null, { look: 'dot', style: { background: COLORS[i] } }), t.field(p.names[i], (t, x) => { p.names[i] = x.slice(0, 14); kept(t); }, { max: 14, label: 'Name of player ' + (i + 1), key: 'name-' + i })], 'seatrow')),
-        t.text('Board size', 'h2'), t.choice(size.id, D.passBoards.map(b => [b.id, b.name, { note: tilesIn(LV[levelAt(b.level)]) + ' tiles' }]), id => to('size', id), { look: 'seg sizes', chip: 'opt' }), t.text(`${p.size ? 'The size you chose.' : `Picked for ${p.n} players.`} Bigger boards have more tiles to remember${big.tokens.some(x => x.gem) ? ', and gem maps' : ' (and no gem maps)'}.`, 'dim pass-note'),
-        t.text('Rules reminders', 'h2'), t.choice(p.reminders, [[true, 'On'], [false, 'Off']], on => to('reminders', on), SEG), t.text('A short note the first time a match or a gem comes up. Turn it off once everyone knows the rules.', 'dim pass-note'),
-        t.button('Deal the tiles', { look: 'big', go: dealt }), t.button('Play online', { look: 'big alt', do: 'versus' })]; };
+      return [back(t), t.text('Pass & Play', 'h1'), t.text('Pass the device around the table.', 'sub'), t.setUp({
+        asks: [
+          { ask: 'Who plays?', kids: [t.pick(p.n, Array.from({ length: D.players.max - D.players.min + 1 }, (_, n) => [n + D.players.min, n + D.players.min + ' players']), n => to('n', n), { name: 'n' }),
+            Array.from({ length: p.n }, (_, i) => t.row([t.box(null, { look: 'dot', style: { background: COLORS[i] } }), t.field(p.names[i], (t, x) => { p.names[i] = x.slice(0, 14); kept(t); }, { max: 14, label: 'Name of player ' + (i + 1), key: 'name-' + i })], 'seatrow'))] },
+          { ask: 'Board size', kids: t.pick(size.id, D.passBoards.map(b => [b.id, b.name, { note: tilesIn(LV[levelAt(b.level)]) + ' tiles' }]), id => to('size', id), { name: 'size' }),
+            note: `${p.size ? 'The size you chose.' : `Picked for ${p.n} players.`} Bigger boards have more tiles to remember${big.tokens.some(x => x.gem) ? ', and gem maps' : ' (and no gem maps)'}.` },
+        ],
+        more: { now: ['Rules reminders ' + (p.reminders ? 'on' : 'off')], asks: [{ ask: 'Rules reminders', kids: t.pick(p.reminders, [[true, 'On'], [false, 'Off']], on => to('reminders', on), { small: true, name: 'reminders' }), note: 'A short note the first time a match or a gem comes up. Turn it off once everyone knows the rules.' }] },
+        play: dealt, word: 'Deal the tiles', online: true, look: ['big', 'big alt'],
+      })]; };
     const P = { campaign: opponents, pass: passing, resume }[t.v.page];
     return t.screen([t.box(P ? t.box(t.box(P(), 'sheet wide'), { look: 'page', key: 'page-' + t.v.page }) : home(), { look: 'view', key: 'view' })]);
   }

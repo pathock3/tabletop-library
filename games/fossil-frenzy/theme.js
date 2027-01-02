@@ -259,6 +259,7 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .big:active { transform: translateY(3px); box-shadow: 0 2px 0 #7a4a0e; }
 .big.alt { background: linear-gradient(172deg, #3a2a1c, #2b2018); border: 2px solid rgba(214,189,134,.5); color: #ecd9a8; box-shadow: 0 5px 0 rgba(0,0,0,.4); }
 .ghost { background: rgba(236,217,168,.10); border: 2px solid rgba(214,189,134,.35); color: #ecd9a8; }
+.sheet .t-setup { width: 100%; } .t-pick > .t-button { font-weight: 700; color: #ecd9a8; background: rgba(0,0,0,.32); border: 1px solid rgba(214,189,134,.34); box-shadow: none; } .t-pick > .t-button.on { background: linear-gradient(180deg, #ffd978, #e8a02c); color: #2b1b10; border-color: #ffe3a0; } .t-set-play .big { margin: 0; } .t-setup .seatrow { margin: 0; }
 .seg { background: rgba(0,0,0,.32); border: 1px solid rgba(214,189,134,.28); }
 .seg > .on { background: linear-gradient(180deg, #ffd978, #e8a02c); color: #2b1b10; box-shadow: 0 2px 0 rgba(0,0,0,.3); }
 .seatrow input { background: #f3e5bd; color: var(--inkb); border: 2px solid var(--parch-line); font-family: var(--serif); font-weight: 600; box-shadow: inset 0 2px 6px rgba(90,60,20,.25); }

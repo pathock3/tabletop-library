@@ -4,7 +4,7 @@
    Sizes and colours: theme.js. The symbols are drawn in pieces.js.
    ===================================================================== */
 const FlipWizardTable = (() => {
-  const D = GAME_DATA, E = FlipRules, P = FlipWizardPieces, Y = D.symbols, { Rivals } = FlipBots, RIVALS = () => Rivals.levels.map((l, i) => [l.id, D.campaign[i].name, { note: l.name }]);
+  const D = GAME_DATA, E = FlipRules, P = FlipWizardPieces, Y = D.symbols, { Rivals } = FlipBots;
   const says = (n, you, they) => (n === 'You' ? 'You ' + you : n + ' ' + they), other = t => 1 - t.me, face = t => !!(t.view.cfg && t.mine.length > 1);
   const mark = (t, id, look, two) => t.art('symbol', [id, !!two], look);
 
@@ -93,17 +93,17 @@ const FlipWizardTable = (() => {
   }
   function setUp(t) {
     const c = choices(t), set = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) });
-    return t.paged([
-      t.head('Custom game'),
-      t.col([
-        t.choice(c.who, [['one', 'Against the computer'], ['two', 'Two people, face to face']], who => set({ who })),
-        c.who === 'one' ? t.choice(c.level, RIVALS(), level => set({ level }), 'rivals') : null,
-        t.text('Time to memorise', 'label'), t.choice(c.secs, D.secs.map(n => [n, n + ' seconds']), secs => set({ secs })),
-        t.text('Handicap: whoever wins starts the next game with less health', 'label'), t.choice(c.keep, [[true, 'On'], [false, 'Off']], keep => set({ keep })),
-        t.button('Play', { look: 'big go', go: custom(t), confirm: t.again() }),
-        t.button('Play online', { look: 'big', do: 'versus', confirm: t.again() }),
-      ], 'stack'),
-    ], 'custom');
+    return t.paged([t.head('Custom game'), t.setUp({
+      asks: [{ ask: 'Who do you play?', kids: [
+        t.pick(c.who, [['one', 'The computer'], ['two', 'Face to face']], who => set({ who })),
+        c.who === 'one' ? t.levelPick(c.level, level => set({ level }), { names: id => Rivals.names(id, 1)[0] }) : null,
+      ], note: c.who === 'one' ? null : 'Two people, one on each side of the iPad' }],
+      more: { now: [c.secs + ' seconds to memorise', 'Handicap ' + (c.keep ? 'on' : 'off')], asks: [
+        { ask: 'Time to memorise', kids: t.pick(c.secs, D.secs.map(n => [n, n + ' seconds']), secs => set({ secs })) },
+        { ask: 'Handicap', note: 'Whoever wins starts the next game with less health.', kids: t.pick(c.keep, [[true, 'On'], [false, 'Off']], keep => set({ keep }), { small: true }) },
+      ] },
+      play: custom(t), online: true,
+    })], 'custom');
   }
   // a wizard of the campaign: a hat in their colour, and a beard that grows with what they know
   const wizard = (c, k) => `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#1a1330" stroke-width="4" stroke-linejoin="round">${k ? `<path d="M${30 - k} 56Q${26 - k} ${72 + k * 4} 50 ${74 + k * 5.5}Q${74 + k} ${72 + k * 4} ${70 + k} 56Z" fill="${['', '#8a4b2a', '#3a2a2a', '#b9b3c9', '#fff'][k]}"/>` : ''}<circle cx="50" cy="54" r="21" fill="${['#ffd9b0', '#c98a5a', '#f2c79a', '#8d5a3a', '#f0d2b8'][k]}"/><path d="M14 46Q50 60 86 46Q70 38 66 34L${56 + k * 2} 4L34 34Q30 38 14 46Z" fill="${c}"/></g><g fill="#1a1330"><circle cx="42" cy="58" r="3.4"/><circle cx="58" cy="58" r="3.4"/></g><path d="${k === 4 ? 'M35 51L46 55M65 51L54 55' : ''}M43 ${k ? 67 : 66}Q50 ${k === 4 ? 64 : 72} 57 ${k ? 67 : 66}" fill="none" stroke="#1a1330" stroke-width="3" stroke-linecap="round"/><path d="M50 22l2.500 6 6 2.500-6 2.500-2.500 6-2.500-6-6-2.500 6-2.500z" fill="#ffe27a"/></svg>`;

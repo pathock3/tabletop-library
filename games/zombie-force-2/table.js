@@ -5,7 +5,7 @@
    Tap a card in your hand to choose it: what it can do now stands under the hand, and the track it goes to lights up (a tap there does the same).
    ===================================================================== */
 const ZombieTable = (() => {
-  const D = GAME_DATA, E = ZombieRules, at = (n, i) => n + '@' + i, SYM = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' }, { Rivals } = ZombieBots, LEVELS = () => Rivals.levels.map(l => [l.id, l.name]);
+  const D = GAME_DATA, E = ZombieRules, at = (n, i) => n + '@' + i, SYM = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' }, { Rivals } = ZombieBots;
   const cls = (...a) => a.filter(Boolean).join(' '), items = (v, z) => (v.zones[z] || { items: [] }).items, seen = p => typeof p === 'string' && p[0] !== '?', you = n => n === 'You', whose = n => (you(n) ? 'your' : n + '’s'), big = x => x[0].toUpperCase() + x.slice(1);
   const called = p => ({ 1: 'Ace', 11: 'Jack' }[E.rank(p)] || E.rank(p));
   const chosen = t => { const v = t.view; return v.phase === 'play' && t.v.pick && items(v, at('hand', t.me)).includes(t.v.pick) ? t.v.pick : null; };
@@ -117,14 +117,13 @@ const ZombieTable = (() => {
   }
   function setUp(t) {
     const c = choices(t), put = x => ({ run: () => t.save('choices', Object.assign({}, c, x)) });
-    return t.paged([
-      t.head('Custom game'),
-      t.col([
-        t.choice(c.n, [2, 3, 4].map(n => [n, n + ' players']), n => put({ n })), t.text(c.n === 3 ? 'The best number' : ' ', 'small'),
-        t.choice(c.who, [['bots', 'Computers'], ['here', 'One iPad']], who => put({ who })), c.who === 'bots' ? t.choice(c.level, LEVELS(), level => put({ level }), 'levels') : null,
-        t.button('Play', { look: 'big go', go: custom(t), confirm: t.again() }), t.button('Play online', { look: 'big', do: 'versus', confirm: t.again() }),
-      ], 'stack'),
-    ], 'custom');
+    return t.paged([t.head('Custom game'), t.setUp({
+      asks: [
+        { ask: 'Who do you play?', kids: [t.pick(c.who, [['bots', 'The computer'], ['here', 'Pass and Play']], who => put({ who })), c.who === 'bots' ? t.levelPick(c.level, level => put({ level })) : null] },
+        { ask: 'How many players?', kids: t.pick(c.n, [2, 3, 4].map(n => [n, n === 3 ? '3' : String(n), n === 3 ? { note: 'The best number' } : undefined]), n => put({ n })) },
+      ],
+      play: custom(t), online: true,
+    })], 'custom');
   }
 
   // ---------------- the pop-ups ----------------

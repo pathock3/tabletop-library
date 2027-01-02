@@ -80,27 +80,26 @@ const BlockzillaTable = (() => {
   }
   // a game set up piece by piece: who plays, the board, how many games
   function setUp(t) {
-    const c = choices(t), again = t.again(), put = x => t.save('choices', Object.assign({}, c, x)), set = x => ({ run: () => put(x) });
+    const c = choices(t), put = x => t.save('choices', Object.assign({}, c, x)), set = x => ({ run: () => put(x) });
     const seatSet = (i, x) => put({ seats: c.seats.map((s, k) => (k === i ? Object.assign({}, s, x) : s)) });
     // a tap on a monster gives it the next colour that nobody in the game has
     const recolour = i => { const L = c.colours.slice(), taken = L.slice(0, c.n); let x = L[i]; do { x = (x + 1) % D.colours.length; } while (taken.includes(x)); const other = L.indexOf(x); if (other >= 0) L[other] = L[i]; L[i] = x; put({ colours: L }); };
-    const cells = E.pieces(c, c.n), faces = E.faces(cast(c));
-    return t.paged([
-      t.head('Custom game'),
-      t.col([
-        t.row([t.choice(c.n, [2, 3, 4].map(n => [n, n + ' players']), n => set({ n }))], 'line'),
-        t.row([t.choice(c.board, Object.entries(D.boards).map(([id, b]) => [id, b.name]), board => set({ board })), t.choice(c.size, D.sizes, size => set({ size }))], 'line'),
-        t.row([t.choice(c.wins, D.wins.map(w => [w, w === 1 ? 'One game' : c.n === 2 ? `Best of ${2 * w - 1}` : `First to ${w}`]), wins => set({ wins }))], 'line'),
-        t.text(`${plain(cells)} each${c.size === 'mini' ? ' · good practice' : c.size === 'basic' ? ' · the recommended size' : ' · once Basic gets stale'}`, 'small'),
-        t.col(c.seats.slice(0, c.n).map((s, i) => t.row([
-          t.button('', { look: 'colour', run: () => recolour(i), label: 'Another colour', kids: mon(t, { faces, colours: c.colours }, i), key: 'colour-' + i }),
-          t.field(s.name, (_, x) => seatSet(i, { name: x.slice(0, 12) }), { max: 12, plain: true, hint: nameOf(Object.assign({}, c, { seats: c.seats.map(z => Object.assign({}, z, { name: '' })) }), i), label: 'Name of player ' + (i + 1), key: 'name-' + i }),
-          i ? t.choice(s.kind, LEVELS(), kind => ({ run: () => seatSet(i, { kind }) }), 'kinds') : null,
-        ], { look: 'who', key: 'who-' + i })), 'people'),
-        t.button('Play', { look: 'big go', go: custom(t), confirm: again }),
-        t.button('Play online', { look: 'big', do: 'versus', confirm: again }),
-      ], 'stack'),
-    ], 'custom');
+    const wins = w => (w === 1 ? 'One game' : c.n === 2 ? `Best of ${2 * w - 1}` : `First to ${w}`), cells = E.pieces(c, c.n), faces = E.faces(cast(c));
+    const kinds = LEVELS(), called = k => kinds.find(x => x[0] === k)[1], open = t.v.seat === undefined ? 1 : t.v.seat;          // (one opponent's answers are open at a time: with all of them there were eighteen buttons)
+    const row = (s, i) => t.col([t.row([
+      t.button('', { look: 'colour', run: () => recolour(i), label: 'Another colour', kids: mon(t, { faces, colours: c.colours }, i), key: 'colour-' + i }),
+      t.field(s.name, (_, x) => seatSet(i, { name: x.slice(0, 12) }), { max: 12, plain: true, hint: nameOf(Object.assign({}, c, { seats: c.seats.map(z => Object.assign({}, z, { name: '' })) }), i), label: 'Name of player ' + (i + 1), key: 'name-' + i }),
+      i ? t.button(called(s.kind), { look: 'kind' + (open === i ? ' open' : ''), set: { seat: open === i ? 0 : i }, key: 'kind-' + i, label: `Player ${i + 1}: ${called(s.kind)}. Change` }) : null,
+    ], { look: 'who', key: 'who-' + i }), i && open === i ? t.pick(s.kind, kinds, kind => ({ run: () => seatSet(i, { kind }) }), { look: 'kinds', of: t.W < 560 ? 3 : 6 }) : null], { look: 'seat-set', key: 'seat-set-' + i });
+    return t.paged([t.head('Custom game'), t.setUp({
+      asks: [
+        { ask: 'Who plays?', kids: [t.pick(c.n, [2, 3, 4].map(n => [n, n + ' players']), n => set({ n })), t.col(c.seats.slice(0, c.n).map(row), 'people')] },
+        { ask: 'Which board?', kids: [t.pick(c.board, Object.entries(D.boards).map(([id, b]) => [id, b.name]), board => set({ board })), t.pick(c.size, D.sizes, size => set({ size }))],
+          note: `${plain(cells)} each${c.size === 'mini' ? ' · good practice' : c.size === 'basic' ? ' · the recommended size' : ' · once Basic gets stale'}` },
+      ],
+      more: { now: [wins(c.wins)], asks: [{ ask: 'How many games?', kids: t.pick(c.wins, D.wins.map(w => [w, wins(w)]), w => set({ wins: w })) }] },
+      play: custom(t), online: true,
+    })], 'custom');
   }
 
   // ---------------- the pop-ups ----------------

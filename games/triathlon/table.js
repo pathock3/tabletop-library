@@ -45,20 +45,31 @@ const TriathlonTable = (() => {
     return [{ kind: 'human', name: 'You' }].concat(Array.from({ length: c.bots }, (_, k) => ({ kind: 'bot', level: c.level, name: D.names[k] })));
   }
   const start = t => ({ players: playersFor(settings(t)), options: options(t) });
+  // a new game, one question after the other (Patrick, January 1, 2027; until then all of it stood on the main menu)
+  function setUp(t, S, change) {
+    const pick = (key, list, o) => t.pick(S[key], list, v => ({ run: () => change({ [key]: v }) }), Object.assign({ name: key }, o)), decks = Object.keys(D.starts).map(k => [k, D.starts[k].name]), circuit = [['set', 'Set races'], ['random', 'Randomized']];
+    return t.paged([t.head('New game'), t.setUp({
+      asks: [
+        { ask: 'Your rivals', kids: [pick('bots', [[1, '1'], [2, '2'], [3, '3']]), t.levelPick(S.level, level => ({ run: () => change({ level }) }))] },
+        { ask: 'How many races?', kids: pick('races', [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)])) },
+      ],
+      more: { now: [circuit.find(c => c[0] === S.circuit)[1], D.starts[S.start].name, S.teach ? 'Teach me' : ''].filter(Boolean), asks: [
+        { ask: 'Circuit', kids: pick('circuit', circuit) },
+        { ask: 'Decks', kids: pick('start', decks), note: D.starts[S.start].note + '.' },
+        { ask: 'Teach me how to play', kids: t.pick(S.teach, [[true, 'On'], [false, 'Off']], teach => ({ run: () => { change({ teach }); if (teach && !S.teach) t.tips.again(); } }), { small: true }) },
+      ] },
+      play: start(t), word: 'Start racing', online: true, look: ['btn go', 'btn'],
+    })], 'custom');
+  }
   function front(t) {
     const S = settings(t), kept = t.savedGame(), going = !!kept && !kept.over, change = x => t.save('settings', E.cleanSettings(Object.assign({}, S, x)));
-    const opt = (label, key, list) => t.row([t.text(label, 'small'), t.choice(S[key], list, v => ({ run: () => change({ [key]: v }) }), 'chips')], 'opt');
+    if (t.v.page === 'custom') return setUp(t, S, change);
     return t.screen([
       t.library('libback'),
       t.box([t.art('sunset', [], 'scene'), [[0, 2], [1, 0], [2, 1]].map(([leg, i], k) => t.art('racer', [leg, i], 'hero h' + k)), t.title('TRIATHLON', 'logo'), t.text('Train, Race, Score!', 'tagline')], 'poster'),
       t.col([
-        opt('Rivals', 'bots', [[1, '1'], [2, '2'], [3, '3']]), opt('Level', 'level', E.Rivals.levels.map(l => [l.id, l.name])),
-        opt('Races', 'races', [1, 2, 3, 4, 5, 6, 7].map(n => [n, String(n)])), opt('Circuit', 'circuit', [['set', 'Set races'], ['random', 'Randomized']]),
-        opt('Decks', 'start', Object.keys(D.starts).map(k => [k, D.starts[k].name])), t.text(D.starts[S.start].note + '.', 'note'),
-        going ? btn(t, 'Continue', { do: 'continue' }, 'go') : null, btn(t, 'Start racing', { go: start(t), confirm: going ? 'Tap again to start a new game' : undefined }, going ? '' : 'go'),
-        btn(t, 'Play online', { do: 'versus', confirm: going ? 'Tap again to start a new game' : undefined }),
+        going ? btn(t, 'Continue', { do: 'continue' }, 'go') : null, btn(t, 'New game', { set: { page: 'custom' } }, going ? '' : 'go'),
         t.grid([btn(t, 'How to play', { open: 'how' }), btn(t, 'Settings', { do: 'settings' }), t.achievements('btn')], 'two'),
-        t.button('Teach me how to play: ' + (S.teach ? 'on' : 'off'), { look: 'teach', on: S.teach, run: () => { change({ teach: !S.teach }); if (!S.teach) t.tips.again(); } }),
       ], 'options'), t.credits(),
     ], 'menu');
   }
@@ -166,7 +177,7 @@ const TriathlonTable = (() => {
     versus: { now: true, start },          // (Play online: a friend takes a seat, in the game as it is set up)
     css: typeof TriathlonTheme === 'string' ? TriathlonTheme : '', art: { racer, sunset }, front, sheets, menu, tip, tipNote: 'Tap to close',
     screen: t => ({ course: layOut, train, race, results, over })[t.view.g.phase](t, t.view.g),
-    vars: () => Object.assign({}, START), fresh: t => Object.assign(t.v, START), after: t => Object.assign(t.v, START), errors: () => '',
+    vars: () => Object.assign({ page: 'home' }, START), camera: { places: { home: { x: 0, y: 0 }, custom: { x: -1, y: 0 } }, at: t => (t.front ? t.v.page || 'home' : null) }, fresh: t => Object.assign(t.v, START), after: t => Object.assign(t.v, START), errors: () => '',
     won: t => { const g = t.view.g; return g.phase !== 'over' ? null : { key: 'over', lost: !g.winners.includes(t.me), words: 'You win!', note: 'Champion of the circuit' }; },
     tips: false, settings: [],
     resets: [{ id: 'game' }, { id: 'tips', keys: ['look-tips'] }, { id: 'choices', note: 'The rivals, level and circuit on the main menu', keys: ['look-settings'] }],

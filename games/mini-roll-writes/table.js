@@ -46,20 +46,23 @@ const MiniRollWritesTable = (() => {
   const people = k => upTo(E.seats(k)).map(n => ({ kind: 'human', name: 'Player ' + n }));
   function setup(t, k) {
     const c = G[k], level = E.Rivals.level(t.keep('level')), teach = t.tips.on(), change = x => () => { Object.assign(cfg, x); };
-    const row = (value, list, f) => t.choice(value, list, v => ({ run: f(v) }), 'row'), head = (text, look) => t.title(text, cls('h3', look));
-    const match = () => [head('Match', 'more'), row(cfg.match, [[3, 'Best of 3 games'], [1, 'One game']], v => change({ match: v }))];
-    const o = { vs: cfg.vs === 'net' ? 'pass' : cfg.vs, level, rounds: cfg.rounds, goal: cfg.goal, match: cfg.match };
+    const who = cfg.vs === 'pass' ? 'pass' : 'cpu', put = x => ({ run: change(x) }), o = { vs: who, level, rounds: cfg.rounds, goal: cfg.goal, match: cfg.match }, many = k === 'darts' || k === 'ship', rivals = E.wizards(k).length;
     return t.screen([
       t.button('‹ Games', { look: 'libback', set: { kind: null } }), t.title(`${c.icon} ${c.title}`), t.text(c.tag, 'tag'),
-      t.panel([
-        head('Who do you play?'), row(cfg.vs === 'cpu' ? level : cfg.vs, E.Rivals.levels.map(l => [l.id, '🤖 ' + l.name]).concat([['pass', '👥 Pass & Play'], ['net', '🌐 Online']]), v => () => { cfg.vs = v === 'pass' || v === 'net' ? v : 'cpu'; if (cfg.vs === 'cpu') t.save('level', v); }),
-        k === 'darts' ? [head('How long?', 'more'), row(cfg.goal || cfg.rounds, [[3, '3 rounds'], [4, '4 rounds'], [21, 'First to 21'], [25, 'First to 25']], v => change(v <= 4 ? { rounds: v, goal: 0 } : { goal: v }))] : null,
-        k === 'darts' || k === 'ship' ? match() : null,
-        head('Help', 'more'), t.row([t.button((teach ? '✓ ' : '') + 'Teach me as I play', { look: 'chip', on: teach, run: () => t.save('teach', !teach) }), t.button('📖 How to play', { look: 'chip', open: 'help', arg: k })], 'row'),
-      ]),
-      // (Pass & Play is a seat for each wizard, so it can be played online too, each on their own device)
-      btn(t, 'Play!', cfg.vs === 'net' ? { do: 'versus' } : { go: { players: cfg.vs === 'pass' ? people(k) : [{ kind: 'human', name: 'You' }].concat(E.wizards(k).map(name => ({ kind: 'bot', level, name }))), options: { kind: k, o } } }, 'gold play'),
-    ], { look: 'setup', whole: .4, grow: 1.35 });
+      t.setUp({
+        asks: [
+          { ask: 'Who do you play?', kids: [t.pick(who, [['cpu', rivals > 1 ? 'Computers' : 'The computer'], ['pass', 'Pass and Play']], vs => put({ vs })), who === 'cpu' ? t.levelPick(level, v => ({ run: () => t.save('level', v) })) : null] },
+          k === 'darts' ? { ask: 'How long?', kids: t.pick(cfg.goal || cfg.rounds, [[3, '3 rounds'], [4, '4 rounds'], [21, 'First to 21'], [25, 'First to 25']], v => put(v <= 4 ? { rounds: v, goal: 0 } : { goal: v })) } : null,
+        ],
+        more: { now: [many ? (cfg.match === 3 ? 'Best of 3 games' : 'One game') : '', teach ? 'Teach me as I play' : 'No tips'].filter(Boolean), asks: [
+          many ? { ask: 'Match', kids: t.pick(cfg.match, [[3, 'Best of 3 games'], [1, 'One game']], match => put({ match })) } : null,
+          { ask: 'Teach me as I play', kids: t.pick(teach, [[true, 'On'], [false, 'Off']], v => ({ run: () => t.save('teach', v) }), { small: true }) },
+        ] },
+        // (Pass and Play is a seat for each wizard, so it can be played online too, each on their own device)
+        play: { players: who === 'pass' ? people(k) : [{ kind: 'human', name: 'You' }].concat(E.wizards(k).map(name => ({ kind: 'bot', level, name }))), options: { kind: k, o } }, word: 'Play!', online: true, look: ['btn gold', 'btn'],
+      }),
+      t.button('📖 How to play', { look: 'chip', open: 'help', arg: k }),
+    ], { look: 'setup', whole: .4, grow: t.setGrow });
   }
 
   // ---------------- who is who, and whose turn it is ----------------
