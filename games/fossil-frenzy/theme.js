@@ -234,7 +234,7 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .mode.primary { background: linear-gradient(180deg, #ffd978, #e8a02c 55%, #c9791a); border-color: #ffe3a0; color: #2b1b10; box-shadow: 0 14px 26px rgba(0,0,0,.45), inset 0 0 0 3px rgba(255,248,222,.30); }
 .mode.primary b { color: #2b1b10; }
 .mode.resume { background: linear-gradient(172deg, #f6e8be, #e4cf98); border-color: #7ccf9f; box-shadow: 0 0 0 3px rgba(62,207,142,.35), inset 0 0 0 3px rgba(255,248,222,.38), inset 0 0 22px rgba(120,84,32,.2); }
-.mode.resume b { color: #1d6b43; }
+.mode.resume b { color: #1d6b43; } .mode.resume, .mode.resume small { color: #4a3420; }
 .lvl.next { background: linear-gradient(172deg, #f8ebc2, #ecd7a0 50%, #dfc283); border-color: var(--leaf); box-shadow: 0 5px 0 rgba(0,0,0,.42), 0 0 0 3px rgba(245,192,74,.45), 0 0 22px rgba(245,192,74,.28), inset 0 0 0 3px rgba(255,248,222,.38), inset 0 0 22px rgba(120,84,32,.2); }
 .lvl.locked { background: linear-gradient(172deg, #3a2c20, #2b2018); border-color: #4a3524; color: #a8957a; box-shadow: none; filter: none; opacity: .7; }
 .locked .lv-name { color: #d8c69c; } .locked .lv-rank { color: #c4b08a; }
