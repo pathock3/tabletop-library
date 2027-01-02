@@ -296,6 +296,7 @@
 .t-bits { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; } .t-bits.high { z-index: 95; } .t-bits.fire i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px 2px var(--c); } .t-bits.fire .spark { opacity: 0; } .t-bits i { position: absolute; top: 0; width: 14px; height: 20px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .t-in { transition: none; } }
 .t-shade { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
+:where(.t-menu-sheet) { background: #17141f; border-color: #ffffff4d; }
 .t-sheet { max-height: 92%; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; }
 .t-ladder { display: grid; gap: 10px; width: 100%; } .t-ladder.tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .t-ladder > .t-level { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 8px 16px 8px 10px; text-align: left; justify-content: flex-start; } .t-level.locked { opacity: .5; } .t-level-art { flex: none; } .t-level-text { flex: 1; min-width: 0; } .t-level-name { font-size: 1.15em; font-weight: 800; line-height: 1.15; } .t-level-blurb, .t-level-note { font-size: .8em; font-weight: 600; line-height: 1.25; opacity: .85; } .t-level-state { flex: none; font-size: 1.2em; }
@@ -316,11 +317,11 @@
 
   // a theme reaches the table and nothing else of the engine's (its looks may be any words): every selector is held inside .t-root,
   // at no cost in weight. Left as they are: the page's own (:root, html, h1 to h4) and the table's root itself
-  // a page of text in a pop-up (How to play), and the menu, lie on a dark sheet with room around them, in a game whose theme says nothing of .t-sheet
+  // a page of text in a pop-up (How to play) lies on a dark sheet with room around them, in a game whose theme says nothing of .t-sheet
   const PAGE = `
-.t-sheet:has(> :is(.t-page, .t-menu)) { width: min(660px, calc(100% - 24px)); max-height: 90%; padding: 20px 22px 18px; gap: 16px; background: #17141f; border: 2px solid #ffffff4d; border-radius: 22px; box-shadow: 0 12px 40px #000a; }
+.t-sheet:has(> .t-page) { width: min(660px, calc(100% - 24px)); max-height: 90%; padding: 20px 22px 18px; gap: 16px; background: #17141f; border: 2px solid #ffffff4d; border-radius: 22px; box-shadow: 0 12px 40px #000a; }
 .t-sheet > .t-page { font-size: 18px; line-height: 1.4; text-align: left; } .t-sheet > .t-page :is(h2, h3) { font-size: 26px; line-height: 1.15; margin-bottom: 8px; } .t-sheet > .t-page * + :is(h3, h4) { margin-top: 14px; } .t-sheet > .t-page :is(ul, ol) { margin: 8px 0 0; padding-left: 1.2em; } .t-sheet > .t-page li + li { margin-top: 7px; }
-@media (max-width: 560px) { .t-sheet:has(> :is(.t-page, .t-menu)) { padding: 16px 16px 14px; } .t-sheet > .t-page { font-size: 16px; } .t-sheet > .t-page :is(h2, h3) { font-size: 23px; } }
+@media (max-width: 560px) { .t-sheet:has(> .t-page) { padding: 16px 16px 14px; } .t-sheet > .t-page { font-size: 16px; } .t-sheet > .t-page :is(h2, h3) { font-size: 23px; } }
 `, pageOf = (css, card) => (/\.t-sheet\b/.test(css.split('.t-sheet.' + card).join('')) ? '' : PAGE);          // (card: the look of the card about a rival, which is no such word: table.rivals.look)
   // the sizes for a finger that are the same in every game, whatever its theme says (after it, so it counts)
   const TOUCH = `
@@ -364,7 +365,7 @@ ${TL.menuButton.css('.t-root .t-back.t-corner')}          /* (every ‹ button: 
 .t-root.is-front .t-back:not(.t-lib, .t-sheet *) { position: absolute; z-index: 5; margin: 0; top: calc(max(8px, env(safe-area-inset-top)) / var(--grow, 1) / var(--in, 1)); left: calc(max(8px, env(safe-area-inset-left)) / var(--grow, 1) / var(--in, 1)); }
 .t-root.is-front :has(> .t-back:not(.t-lib, .t-sheet *)):not(.t-screen, .t-sheet) { position: static; box-sizing: border-box; justify-content: center; min-height: calc(clamp(56px, 8.8vmin, 76px) / var(--grow, 1)); } .t-root.is-front .t-back:not(.t-lib, .t-sheet *) ~ .t-title { text-align: center; }
 /* on a main menu and the pages of it, what is not the main button has the menu button's colours */
-.t-root .is-front .t-btn:not(.t-main, .t-choose, .t-opt, .on, .t-tabs > *), .t-root.is-front .t-btn:not(.t-main, .t-choose, .t-opt, .on, .t-tabs > *) { background: var(--menu-fill, rgba(18,14,26,.84)); color: var(--menu-ink, #fff); border-style: solid; border-color: var(--menu-line, rgba(255,255,255,.4)); }
+.t-root .is-front .t-btn:not(.t-main, .t-choose, .t-opt, .on, .t-tabs > *, .t-menu > *), .t-root.is-front .t-btn:not(.t-main, .t-choose, .t-opt, .on, .t-tabs > *, .t-menu > *) { background: var(--menu-fill, rgba(18,14,26,.84)); color: var(--menu-ink, #fff); border-style: solid; border-color: var(--menu-line, rgba(255,255,255,.4)); }
 .t-root :has(> .t-goals:not(.in)) { flex-wrap: wrap; } .t-root .t-goals:not(.in) { grid-column: 1 / -1; flex: 1 0 100%; max-width: none; white-space: nowrap; }
 @media (max-width: 560px) { .t-root :has(> .t-goals) { flex-wrap: wrap; } .t-root .t-goals { grid-column: 1 / -1; flex: 1 0 100%; max-width: none; white-space: nowrap; } }
 .t-root .t-credits { position: absolute; z-index: 4; left: 0; right: auto; bottom: calc(max(8px, env(safe-area-inset-bottom)) / var(--grow, 1)); width: calc(100% * var(--grow, 1)); transform: scale(calc(1 / var(--grow, 1))); transform-origin: 0 100%; box-sizing: border-box; margin: 0; padding: 0 12px; font: 600 13px/16px system-ui, sans-serif; letter-spacing: 0; text-align: center; text-transform: none; text-shadow: none; opacity: .8; pointer-events: none; }
