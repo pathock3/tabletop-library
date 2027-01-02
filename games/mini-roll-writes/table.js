@@ -167,7 +167,7 @@ const MiniRollWritesTable = (() => {
   function journeyOver(t, s) {
     const party = !lost(s), you = s.players[0], r = E.svReward(you), say = s.vs === 'pass' ? 'Journey over' : you.out ? 'You lose your vote' : r < 0 ? 'No advantage' : r ? 'You win an Idol' : 'You win safety', sub = s.vs === 'pass' || r < 0 ? '' : r ? REWARD(r)[2] : REWARD(r)[1] + '. ' + REWARD(r)[2];
     const side = i => { const q = s.players[i], k = E.svReward(q); return t.box([t.face(i), t.text(name(s, i), 'small'), t.text('🔥 ' + q.flames, 'n'), t.text(q.out ? '💀 Loses the vote'.replace('Loses', name(s, i) === 'You' ? 'You lose' : 'Loses') : k < 0 ? (q.rolls ? 'No advantage' : 'Didn’t play') : REWARD(k)[1], 'small'), k < 0 ? null : t.text(REWARD(k)[2], 'small')], cls('side2', k >= 0 ? 'best' : '')); };
-    return t.box([party ? t.box(null, 'rays') : null, t.box([t.text(party ? '🔥' : s.vs === 'pass' || you.out ? '💀' : '🕯️', 'torch'), t.box(say.split(' ').map((word, n) => t.box([...word].map((ch, i) => t.token(ch, { look: 'ch', style: { '--i': n * 6 + i } })), 'word')), 'champion'), sub ? t.text(sub, 'won') : null,
+    return t.full([party ? t.box(null, 'rays') : null, t.box([t.text(party ? '🔥' : s.vs === 'pass' || you.out ? '💀' : '🕯️', 'torch'), t.box(say.split(' ').map((word, n) => t.box([...word].map((ch, i) => t.token(ch, { look: 'ch', style: { '--i': n * 6 + i } })), 'word')), 'champion'), sub ? t.text(sub, 'won') : null,
       t.row(s.players.map((_, i) => side(i)), 'final'), progress(t, s), t.box(onward(t, s, [btn(t, 'Play again', { do: 'again' }, 'gold')]), 'ends')], 'finale')], { look: cls('cover', party ? 'party big' : 'calmly'), key: 'over' });
   }
 
@@ -235,7 +235,7 @@ const MiniRollWritesTable = (() => {
     const w = s.winner, match = s.phase === 'matchover', you = s.vs === 'cpu' ? (w === 0 ? 'You win' : name(s, w) + ' wins') : name(s, w) + ' wins', wins = s.wins;
     const again = match || s.kind === 'lie' || s.kind === 'tp' ? btn(t, 'Play again', { do: 'again' }, 'gold') : btn(t, `Next game (${does(name(s, other(w)), 'have', 'has')} the ${s.kind === 'darts' ? 'advantage' : 'first move'})`, act({ t: 'nextgame' }), 'gold');
     const party = !lost(s), big = match || !(s.opts.match > 1), score = s.kind === 'darts' || s.kind === 'lie' ? s.score : null, side = i => t.box([t.face(i), t.text(name(s, i), 'small'), score ? t.text(String(score[i]), 'n') : null, s.opts.match > 1 ? t.text('⭐'.repeat(wins[i]) || '–', 'stars') : null], cls('side2', i === w ? 'best' : ''));
-    return t.box([party ? t.box(null, 'rays') : null, t.box([t.art(party ? 'cup' : 'hat', [], cls('prize', party ? '' : 'calm')),
+    return t.full([party ? t.box(null, 'rays') : null, t.box([t.art(party ? 'cup' : 'hat', [], cls('prize', party ? '' : 'calm')),
       t.box(you.split(' ').map((word, n) => t.box([...word].map((ch, i) => t.token(ch, { look: 'ch', style: { '--i': n * 6 + i } })), 'word')), 'champion'), t.text(match ? 'the match!' : 'the game!', 'won'),
       score || s.opts.match > 1 || t.opponent(1) ? t.row([side(0), side(1)], 'final') : null, progress(t, s), t.box(onward(t, s, [again]), 'ends')], 'finale')], { look: cls('cover', party ? 'party' : '', big ? 'big' : ''), key: 'over' });
   }

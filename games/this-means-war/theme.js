@@ -65,7 +65,7 @@ const ThisMeansWarTheme = String.raw`
 .t-sheet:has(> .t-howto) { align-items: stretch; max-height: 94%; } .t-shade:has(.t-howto) { padding: 8px; } .t-sheet:has(> .t-howto) .big { align-self: center; }
 .t-sheet .t-title, .sheetin .t-title { margin: 0; text-align: center; color: var(--gold); } .t-sheet .p, .sheetin .p { margin: 0; font-size: 16px; line-height: 1.4; }
 /* ---- turning over a castle: is the flag here? ---- */
-.reveal { position: absolute; inset: 0; z-index: 50; background: rgba(8,5,3,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; }
+.reveal { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; }
 .revtxt.top { font-size: 22px; font-weight: 800; text-align: center; max-width: 480px; }
 .revtxt.bot { text-align: center; opacity: 0; animation: fadein .5s 2.1s forwards; } .revtxt .res { font-size: 34px; font-weight: 900; color: var(--gold); } .revtxt .small { display: inline; color: var(--dim); font-size: 15px; }
 .flipper { position: relative; width: 230px; height: 290px; animation: shake .5s .5s 2; }
@@ -142,7 +142,7 @@ const ThisMeansWarTheme = String.raw`
 .stamp { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-12deg) scale(1); font-weight: 1000; font-size: 22px; letter-spacing: 2px; padding: 2px 12px; border: 4px solid; border-radius: 8px; background: rgba(0,0,0,.55); animation: stampin .4s 1.15s cubic-bezier(.2,1.6,.4,1) both; pointer-events: none; } .stamp.lose { color: #ff5a4a; border-color: #ff5a4a; } .stamp.win { color: #ffd45e; border-color: #ffd45e; } .stamp.saved { color: #8be28b; border-color: #8be28b; }
 @keyframes stampin { from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.6); opacity: 0; } }
 .msg.verdict { font-size: 24px; color: #ffe9b0; text-shadow: 0 2px 0 #000; animation: verdictin .5s 1s both; } @keyframes verdictin { from { opacity: 0; transform: translateY(10px) scale(.96); } }
-.outcome { position: absolute; inset: 0; z-index: 60; background: rgba(8,5,3,.9); display: grid; place-items: center; padding: 20px; animation: ocfade .3s both; } @keyframes ocfade { from { opacity: 0; } }
+.outcome { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; } .outcome > * { animation: ocfade .3s both; } .warend { z-index: 30; display: grid; place-items: center; padding: 16px; } @keyframes ocfade { from { opacity: 0; } }
 .oc { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; animation: ocpop .6s cubic-bezier(.2,1.4,.4,1) both; } @keyframes ocpop { from { transform: scale(.6); opacity: 0; } }
 .ocswords { font-size: 96px; line-height: 1; filter: drop-shadow(0 0 24px var(--oc)); } .ocwho { font-size: 56px; font-weight: 1000; color: var(--oc); text-shadow: 0 4px 0 #000, 0 0 30px var(--oc); } .ocsub { font-size: 22px; font-weight: 700; color: #f1e3c4; }
 @media (prefers-reduced-motion: reduce) { .slot .t-card, .stamp, .msg.verdict, .oc, .clashring { animation: none !important; } }

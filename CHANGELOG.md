@@ -1,5 +1,7 @@
 # Changelog
 
+- **Every game: a screen that tells how something came out is solid (Patrick, Jan 1).** Not only the win: the end of a round, a battle, a loss. Advanced Counting, Dig Dig BOOM!, Kingslayer, Mini Roll & Writes, One More…, Stackjack and This Means WAR! had their own, most with the table showing through; they use the engine's now. Torn Treasure's "Your turn" card is solid too. Menus, rules and questions still lie over the table.
+- **One More…: a score grows in its place, and "Tap again for a new game" stands where the opponent's level was.**
 - **This Means WAR!: the end of a war outside the campaign works again.** Tonight's shorter menu took out a part that screen still needed. A new check reads every line of every game for the same mistake; there was no other.
 - **An achievement is told on one device only (Patrick, Jan 1).** With Sync saves on, what you earned on another device counts on this one without an alert, and so does the notice about a box that lost its gold.
 - **One More…: a new card back (Patrick, Jan 1).** The name of the game, with two gems and a bomb as its three dots. It is on the deck, in How to play and on the physical cards. The orange dot is gone, also from the small gem beside the cards left.

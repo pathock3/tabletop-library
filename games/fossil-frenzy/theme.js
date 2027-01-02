@@ -287,7 +287,7 @@ svg.board { width: 100%; height: 100%; touch-action: manipulation; }
 .q { background: linear-gradient(172deg, #4a3524, #33241a); border-color: rgba(214,189,134,.55); color: #ecd9a8; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
 .end { background: linear-gradient(172deg, #4a3524, #33241a); border-color: rgba(214,189,134,.55); color: #ecd9a8; font-family: var(--serif); box-shadow: 0 4px 0 rgba(0,0,0,.4); }
 .end.go { background: linear-gradient(180deg, #ffd978, #e8a02c); border-color: #ffe3a0; color: #2b1b10; box-shadow: 0 5px 0 #7a4a0e, 0 0 0 4px rgba(245,165,36,.25); }
-.turncard { background: radial-gradient(ellipse at 50% 40%, rgba(60,40,24,.96), rgba(27,19,14,.97)); border-width: 4px; }
+.turncard { background: radial-gradient(ellipse at 50% 40%, #3c2818, #1b130e); border-width: 4px; }
 .turncard .tc-who { text-shadow: 0 3px 0 rgba(0,0,0,.45); }
 .menu .t-button { background: rgba(59,36,16,.10); color: var(--inkb); border: 1.5px solid rgba(169,139,85,.55); font-family: var(--serif); }
 .menu .danger { background: linear-gradient(180deg, #d4402f, #a02418); color: #fff3d8; border-color: #e8806f; }

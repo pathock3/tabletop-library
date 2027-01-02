@@ -364,7 +364,8 @@ const TornTreasureTable = (() => {
     versus: { now: true, start: dealt },          // (Play online: a friend takes a seat, in the game as it is set up)
     css: TornTreasureTheme, defs: DEFS, art, screen, front, sheets: { menu, tip, tiles, help }, rivals: { art: portrait, clear: ['chip', 'legend', 'q', 'end'], look: 'who', shade: 'backdrop' }, tips: false, autoMoves: false, hints: 'look-',
     line: t => { const g = read(t.view); return [event(t, g), hint(t, g)]; },          // (the words above the board, for the tests)
-    won: t => { if (!t.ending || !t.v.seen) return null; const g = read(t.view), o = outcome(t, g), W = (t.ending.result || g.v.result).winners; return { key: 'end', back: '#9a5f18', lost: !!o && !o.won, words: o ? (o.completed ? 'Campaign complete!' : 'You win!') : W.length > 1 ? 'A shared win!' : (/^you$/i.test(name(t, W[0])) ? 'You win!' : name(t, W[0]) + ' wins!'), note: o && o.opened ? `${Cap(o.opened)} unlocked` : undefined }; },
+    back: '#9a5f18',
+    won: t => { if (!t.ending || !t.v.seen) return null; const g = read(t.view), o = outcome(t, g), W = (t.ending.result || g.v.result).winners; return { key: 'end', lost: !!o && !o.won, words: o ? (o.completed ? 'Campaign complete!' : 'You win!') : W.length > 1 ? 'A shared win!' : (/^you$/i.test(name(t, W[0])) ? 'You win!' : name(t, W[0]) + ' wins!'), note: o && o.opened ? `${Cap(o.opened)} unlocked` : undefined }; },
     vars: () => ({ page: 'home', mode: 'campaign', card: false, waiting: false, waitKey: '', note: '', say: '', slips: [], what: null, tip: false, told: [], recall: [], filmed: -1, seen: false }),
     camera: { places: { home: { x: 0, y: 0 }, campaign: { x: 1, y: 0 }, pass: { x: -1, y: 0 }, resume: { x: 0, y: 1 } }, at: t => (t.front ? t.v.page : null) },
     after: (t, m, before) => told(t, before), fresh: told, nothing, pauseBefore,

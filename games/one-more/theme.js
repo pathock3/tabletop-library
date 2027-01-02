@@ -34,7 +34,7 @@ const OneMoreTheme = String.raw`
 .sub { font-size: 12px; color: var(--dim); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .score { font-weight: 800; font-size: var(--sc); line-height: .95; color: #fff; font-variant-numeric: tabular-nums; font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; text-shadow: 0 0 20px var(--c), 0 2px 0 rgba(0,0,0,.4); white-space: nowrap; }
 .score small { font-size: .34em; font-weight: 700; color: var(--dim); text-shadow: none; margin-left: 3px; }
-.score.bump { animation: bump .32s ease-out; }
+.score.bump { animation: bump .32s ease-out; transform-origin: 0 60%; }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
 .felt { position: relative; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; padding: 12px; border-radius: 26px; background: radial-gradient(ellipse at 40% 45%, rgba(74,52,170,.34), rgba(10,8,34,.6) 72%); border: 1px solid var(--line); box-shadow: inset 0 0 70px rgba(0,0,0,.55), 0 0 44px rgba(90,60,220,.16); }
 /* the left side is the gems dug, with Bank under them; the right side both piles, one above the other (Patrick, January 1, 2027) */
@@ -134,7 +134,7 @@ const OneMoreTheme = String.raw`
 .bankbtn b { font-size: 30px; }
 .bankbtn:disabled { opacity: .35; box-shadow: none; filter: saturate(.4); }
 .bankbtn:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 #0e6b5c; }
-.scrim { position: absolute; inset: 0; background: rgba(4,3,18,.74); display: grid; place-items: center; padding: 16px; }
+.scrim { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; }
 .panel { width: 100%; max-width: 640px; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; padding: 22px 22px 24px; border-radius: 24px; background: linear-gradient(170deg, rgba(34,26,96,.97), rgba(12,9,38,.98)); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.7), 0 0 50px -10px rgba(125,92,255,.5); }
 .how { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin: 10px 0 6px; }
 @media (max-width: 520px) { .how { grid-template-columns: 1fr; } }
