@@ -111,7 +111,6 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `engine/offline/retry.js` | Opens a page again when its engine or game file did not arrive. |
 | `engine/offline/menu.js` | The library's one menu, with Offline mode. |
 | `engine/offline/sync-panel.js` | Sync saves in that menu. |
-| `engine/offline/rivals-shelf.js` | Rivals in the library's menu: everybody there is to play against, with your record; who is locked is a dark shape. `tools/rivals.js` asks every game for them as the library is built. |
 | `engine/offline/achievements-shelf.js` | Achievements in the library's menu: the two goals over every game, then each game's. And the notes when the library opens: what was already done, and one that names every box new content took the gold or Midnight of. |
 | `engine/offline/bookcase.js` | The wood of the library's bookcase, its top with the name on it and its headings. Written by `tools/bookcase.js`. |
 | `engine/offline/shelves.js` | `TL.shelves`: which games stand on which shelf of the library, and in what order. |
@@ -133,7 +132,6 @@ Not in `all.js`: the build puts these into the published pages, or Cloudflare ru
 | `tools/pieces-csv.js` | `node tools/pieces-csv.js <id>`: writes a game's `pieces.csv` from its `pieces.js`. |
 | `tools/golden.js` | `node tools/golden.js <id>`: records a game's test games again after a rule change. |
 | `tools/sounds.js` | `node tools/sounds.js <game id>` (or nothing: the shared set; `--all`): what the sounds measure, and `--wav <folder>` writes them as files. See `spec/sound.md`. |
-| `tools/rivals.js` | Who there is to play against in every game, for the library's Rivals page; `tools/build.js` asks it. See `spec/rivals.md`. |
 | `tools/balance.js` | `node tools/balance.js <game id>` (or `--all`): computer against computer, is it fair? See `spec/testing.md`. |
 | `tools/sheet-pull.js` | `node tools/sheet-pull.js <id>`: brings a game's sheets in from Google Sheets. |
 | `tools/tts.js` | `node tools/tts.js <id>`: the Tabletop Simulator export. |

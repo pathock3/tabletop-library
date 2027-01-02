@@ -294,7 +294,7 @@ test('table layouts: a game by the clock: it waits behind the menu, what is pick
 test('table layouts: loose cards know their place, a score counts up, and after a computer\u2019s turn one tap on the pile digs (One More…)', { skip }, async () => {
   const p = await page('one-more', { 'tl2-one-more-look-tips': '{"second":true}' }), g = () => JSON.parse(p.w.localStorage.getItem('tl2-one-more-game')).state, $ = q => p.d.querySelector(q), narr = () => $('.narr').textContent;
   try {
-    tap(p, button(p, /^Custom game/)); tap(p, p.d.querySelectorAll('.t-levels > button')[3]); tap(p, button(p, /^Play$/)); await later(60); assert.equal(p.d.querySelectorAll('.t-loose .t-card').length, 44, 'every card is on the page');
+    tap(p, button(p, /^Custom game/)); tap(p, p.d.querySelectorAll('.t-levels > button')[3]); tap(p, button(p, /^Play$/)); await later(60); assert.equal(p.d.querySelectorAll('.t-loose .t-card').length, 45, 'every card is on the page');
     const card = $('.t-loose .t-card'); for (let k = 0; k < 400 && !/Sapphire banked \d+\..*Your turn!/.test(narr()); k++) { if (g().over) return; if (!g().turn) { const mine = button(p, /^Bank/); tap(p, mine && !mine.disabled ? mine : $('[data-key=draw]')); } await later(60); }
     assert.match(narr(), /Sapphire banked \d+\..*Your turn!/); const turn = g().turnCount; assert.equal(g().turn, 0); assert.ok($('.zdraw.first'), 'the pile lights up');
     tap(p, $('[data-key=draw]')); assert.ok(!g().zones.dug.items.length && g().phase === 'turn', 'a tap that was still meant for the computer does not dig'); await later(400); assert.equal(g().turnCount, turn);

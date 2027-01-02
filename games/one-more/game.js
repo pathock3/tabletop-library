@@ -10,6 +10,7 @@
   'use strict';
   const TL = root.TL, D = GAME_DATA, P = OneMorePieces, R = D.rules, Z = TL.zones;
   const TOTAL = D.deck.gems + D.deck.booms;
+  const WAS = 38, gems = s => s.gems || WAS;          // (a game begun before January 2, 2027 has 38 gems, and is played to its end with them)
   const isBoom = uid => /^boom#/.test(uid);
   const saved = seat => Z.at('saved', seat);
   const RUN = [0, 2, 5, 7, 10, 12, 14, 17], runRate = k => Math.pow(2, RUN[Math.min(k, RUN.length - 1)] / 12);          // how a run of gems climbs, in semitones (no thirds: neither glad nor sad)
@@ -59,12 +60,12 @@
     const ranked = sc.map((v, i) => i).sort((a, b) => sc[b] - sc[a] || pos(a) - pos(b));
     const ranking = [];
     ranked.forEach((seat, k) => ranking.push({ seat, score: sc[seat], place: k > 0 && sc[seat] === ranking[k - 1].score ? ranking[k - 1].place : k + 1 }));
-    return { reason, scores: sc, winners, winner: winners.length === 1 ? winners[0] : undefined, tie: winners.length > 1, ranking, order: s.order.slice(), ...(s.camp === undefined ? {} : { camp: s.camp }) };
+    return { reason, scores: sc, winners, winner: winners.length === 1 ? winners[0] : undefined, tie: winners.length > 1, gems: gems(s), ranking, order: s.order.slice(), ...(s.camp === undefined ? {} : { camp: s.camp }) };
   }
   function checkOver(s) {
     let reason = null;
     if (race(s) && scores(s).some(x => x >= R.race.target)) reason = 'target';
-    else if (savedTotal(s) === D.deck.gems) reason = 'all-saved';
+    else if (savedTotal(s) === gems(s)) reason = 'all-saved';
     if (!reason) return false;
     s.over = true; s.phase = 'over'; s.result = result(s, reason);
     return true;
@@ -75,6 +76,9 @@
     if (r.scores.length === 2 && r.scores[0] === r.scores[1]) return r.order.slice().reverse();
     return r.scores.map((v, i) => i).sort((a, b) => r.scores[a] - r.scores[b] || pos(a) - pos(b));
   }
+
+  // most gems, more than once: a tie, and not a win (Patrick, January 2, 2027, when two players could still tie: "I tied, it called it a shared win, but counted it as a loss")
+  const tied = (r, nm) => { const w = r.winners.map(nm); return `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]} have ${r.scores[r.winners[0]]} gems each.`; };
 
   // ---------------- computer players: bots.js ----------------
   const { decide, Rivals } = OneMoreBots;
@@ -120,7 +124,7 @@
       'Tap the pile to dig: turn over the top card. A gem is yours… for now.',
       'Tap Bank (or your gems, or your own pile) to save every gem you dug this turn. They are yours for good, and your turn ends.',
       'Dig a bomb and you lose every gem you dug this turn: they go to the discard pile. Dig for just one more…?',
-      `${D.players.min} players: whoever goes second starts with ${gemWord(R.headStart)} saved. The moment your saved gems and this turn\u2019s gems make ${R.race.target}, you win (${R.race.target - 1} each, with every gem saved, is a tie).\n${D.players.min + 1}–${D.players.max} players: when all ${D.deck.gems} gems are saved, the most gems wins.`,
+      `${D.players.min} players: whoever goes second starts with ${gemWord(R.headStart)} saved. The moment your saved gems and this turn\u2019s gems make ${R.race.target}, you win. With ${D.deck.gems} gems, nobody can tie.\n${D.players.min + 1}–${D.players.max} players: when all ${D.deck.gems} gems are saved, the most gems wins. The same number is a tie.`,
       `There are ${D.deck.gems} gems and ${D.deck.booms} bombs. When the last bomb is drawn, everything nobody has saved is shuffled back in, and one bomb is taken out of the game (never the last one): the deck gets safer each time through.`,
       'The fine print:\n' + D.texts.judgments.map(j => '• ' + j).join('\n'),
     ].join('\n\n'),
@@ -132,7 +136,7 @@
     },
 
     setup(o) {
-      const s = { rng: o.seed, phase: 'turn', lastBoom: null, refreshes: 0, over: false, result: null, news: null, banked: 0, moods: o.seed >>> 0 };
+      const s = { rng: o.seed, gems: D.deck.gems, phase: 'turn', lastBoom: null, refreshes: 0, over: false, result: null, news: null, banked: 0, moods: o.seed >>> 0 };
       Rivals.setup(s, o);          // (which rival of the campaign, or which style)
       Z.setup(s, Game, o.seats, null);                                     // the zones, from the layout
       s.zones.draw.items = []; s.zones.draw.shown = {};
@@ -151,7 +155,7 @@
     result: s => s.result,
     viewFor(s, seat) {
       const v = Z.view(s, seat, Game); delete v.moods;
-      return Object.assign(v, { me: seat, counts: counts(s), scores: scores(s), race: race(s), reached: reached(s), target: race(s) ? R.race.target : null, gemTotal: D.deck.gems }, seat === s.turn && !s.over ? { luck: luck(s), nerve: nerve(s) } : {});
+      return Object.assign(v, { me: seat, counts: counts(s), scores: scores(s), race: race(s), reached: reached(s), target: race(s) ? R.race.target : null, gemTotal: gems(s) }, seat === s.turn && !s.over ? { luck: luck(s), nerve: nerve(s) } : {});
     },
 
     moves: {
@@ -223,7 +227,7 @@
     rematch: true,          // (against the same opponent, a new game from the main menu seats by the last result too)
     check(s) {
       const all = Z.all(s);
-      if (all.length !== TOTAL || new Set(all).size !== TOTAL) return 'a card is lost or doubled';
+      const n = gems(s) + D.deck.booms; if (all.length !== n || new Set(all).size !== n) return 'a card is lost or doubled';
       if (Z.count(s, 'out') > D.deck.booms - R.minBooms) return 'too many bombs left the game';
       return null;
     },
@@ -261,12 +265,11 @@
     resultText(s, names) {
       const r = s.result, nm = i => names[i] || 'Player ' + (i + 1);
       let title, why;
-      if (r.tie && r.scores.length === 2) { title = 'A tie!'; why = r.scores[0] + ' gems each: every gem is saved.'; }
-      else if (r.tie) { title = 'Shared win'; why = r.winners.map(nm).join(' & ') + ' tie with ' + r.scores[r.winners[0]] + '.'; }
-      else { title = nm(r.winners[0]) === 'You' ? 'You win!' : nm(r.winners[0]) + ' wins!'; why = r.reason === 'target' ? `First to ${R.race.target} gems.` : `All ${D.deck.gems} gems are saved.`; }
+      if (r.tie) { title = 'A tie!'; why = tied(r, nm); }
+      else { title = nm(r.winners[0]) === 'You' ? 'You win!' : nm(r.winners[0]) + ' wins!'; why = r.reason === 'target' ? `First to ${R.race.target} gems.` : `All ${r.gems || WAS} gems are saved.`; }
       const ord = p => ['', '1st', '2nd', '3rd'][p] || p + 'th';
       const first = r.camp === undefined && nm(rematchOrder(r)[0]);
-      return { title, lines: [why].concat(r.ranking.map(x => `${r.winners.includes(x.seat) ? '👑 ' : ord(x.place) + ': '}${nm(x.seat)}, ${gemWord(x.score)}`), first ? [(first === 'You' ? 'You go' : first + ' goes') + ' first next time.'] : []) };
+      return { title, lines: [why].concat(r.ranking.map(x => `${!r.tie && r.winners.includes(x.seat) ? '👑 ' : ord(x.place) + ': '}${nm(x.seat)}, ${gemWord(x.score)}`), first ? [(first === 'You' ? 'You go' : first + ' goes') + ' first next time.'] : []) };
     },
 
     // a game saved by the page this game had earlier in December 2026 (the original screen on the toolkit) is carried over once: same cards, same seats
@@ -277,15 +280,15 @@
   // The original game's engine numbered players in turn order; here a seat is a person, so old player k becomes seat k, in that order.
   function fromOld(sv) {
     if (!sv || sv.v2 !== 1 || !sv.game || !Array.isArray(sv.seats)) throw new Error('not an earlier One More… save');
-    const g = sv.game, n = g.n, u = x => x.map(P.uidOf);
-    const s = Game.setup({ seats: n, seed: 1 });
+    const g = sv.game, n = g.n, uid = k => P.uidOf(k < WAS ? k : k - WAS + D.deck.gems), u = x => x.map(uid);          // (its numbers: 38 gems, then the booms)
+    const s = Game.setup({ seats: n, seed: 1 }); s.gems = WAS;
     s.rng = g.rngState >>> 0;
     s.zones.draw.items = u(g.draw); s.zones['boom-pile'].items = u(g.boomPile); s.zones.dug.items = u(g.table); s.zones.out.items = u(g.gone || []);
     for (let i = 0; i < n; i++) s.zones[saved(i)].items = u(g.safe[i]);
     TL.turns.start(s, [...Array(n).keys()]);
     s.turn = g.current; s.turnCount = g.turnNo; s.refreshes = g.refreshes || 0;
     s.phase = g.final ? 'turn' : g.phase;
-    s.lastBoom = s.phase === 'boomed' && g.lastBoom ? { card: P.uidOf(g.lastBoom.card), lost: g.lastBoom.lost.length, seat: g.current, final: false } : null;
+    s.lastBoom = s.phase === 'boomed' && g.lastBoom ? { card: uid(g.lastBoom.card), lost: g.lastBoom.lost.length, seat: g.current, final: false } : null;
     if (s.lastBoom) s.lastBoom.final = boomsOut(s) === boomTotal(s);
     if (g.final) { s.over = true; s.phase = 'over'; s.result = result(s, g.final.result.reason); }
     const level = { careful: 'easy', steady: 'medium', daring: 'hard' };
@@ -295,6 +298,6 @@
   }
 
   root.OneMoreGame = Game;
-  root.OneMoreRules = { decide, rematchOrder, fromOld, counts, scores };
+  root.OneMoreRules = { decide, rematchOrder, tied, fromOld, counts, scores };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

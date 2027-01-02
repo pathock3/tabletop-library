@@ -6,13 +6,13 @@ const GAME_DATA = {
   players: { min: 2, max: 6 },
 
   // ---- THE DECK ---------------------------------------------------------
-  // 38 gem cards (one gem each) and 6 boom cards, shuffled together face down. A card is just a number:
+  // 39 gem cards (one gem each; 38 until January 2, 2027, when two players could tie 19 to 19) and 6 boom cards, shuffled together face down. A card is just a number:
   // 0 .. gems-1 are gems, the rest are booms. 'colours' only picks how a gem is drawn - every gem is worth 1.
-  deck: { gems: 38, booms: 6, colours: 4 },
+  deck: { gems: 39, booms: 6, colours: 4 },
 
   // ---- RULES ------------------------------------------------------------
   // With exactly 'race.players' players the first to 'race.target' gems wins, on the spot: the moment saved gems and the gems dug this turn make that many, they are
-  // banked by themselves and there is nothing to choose (Patrick, January 1, 2027). All gems saved with neither there = a tie.
+  // banked by themselves and there is nothing to choose (Patrick, January 1, 2027). With 39 gems one of the two always gets there (January 2, 2027).
   // With more players the game ends when every gem is saved; most gems wins. The refresh needs no number: it happens when
   // the last boom is drawn (every boom is out), or when only booms are left in the draw pile. Each refresh also takes boom cards out of the game for good.
   rules: {
@@ -101,9 +101,9 @@ const GAME_DATA = {
       'Shuffling back in takes the discard pile, lost gems and the draw pile, but never the cards on the table in the current turn: the gems you have at risk stay where they are.',
       'When the last bomb is drawn, the shuffle happens as the turn passes.',
       'A bomb clears itself after a moment, and a tap goes on sooner. Taps right after a bomb are ignored, so a quick digger cannot skip it by accident.',
-      `A two-player game is won on the spot: the moment your saved gems and the gems you dug this turn make ${W}, they are all banked for you. There is no choice to bank or dig again. If all ${D.deck.gems} gems are saved at ${W - 1}–${W - 1}, it is a tie.`,
+      `A two-player game is won on the spot: the moment your saved gems and the gems you dug this turn make ${W}, they are all banked for you. There is no choice to bank or dig again. There are ${D.deck.gems} gems, so two players can never tie.`,
       `With 3–6 players the game ends when all ${D.deck.gems} gems are saved, checked after every bank.`,
-      'Ties: a tie for the most gems with 3–6 players is a shared win.',
+      'With 3–6 players, two or more with the most gems is a tie: nobody wins.',
       'Three ways to bank: the Bank button, your gems on the table, or your own pile beside your score.',
       'You may draw as many cards in a turn as you like; there is no limit. You cannot bank with nothing drawn.',
       `Computers see only what players at a table can: how many cards are in the draw pile, how many bombs are out, the gems at risk and everyone’s saved gems. Every rival knows the best move. ${TL.rivals.and(L.map(l => D.dials[l.level].right < 1 ? `${l.name} (${N(l.level)}) plays ${Math.round(D.dials[l.level].right * 100)}% of its turns right` : `${l.name} (${N(l.level)}) every one`))}. On a wrong turn a computer banks too early or digs too long, and its style says which: ${TL.rivals.and(S.map(x => `${x.name} digs too long on ${x.bold * 100}% of them`))}. A computer that digs too long may still bank after every gem past the right moment, with a chance of ${D.push * 100}% for each gem it would lose. None of them ever passes up a bank that wins the game.`,

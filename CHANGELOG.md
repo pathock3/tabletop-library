@@ -1,5 +1,9 @@
 # Changelog
 
+- **One More…: 39 gems, so two players can never tie (Patrick, Jan 2).** It was 38, which could end 19 to 19. With 3 to 6 players a tie is now called a tie, not a shared win. A game you had already begun keeps its 38.
+- **One More…: the cards and bombs left stand right above the deck (Patrick, Jan 2).** As big as before, between the discard pile and the deck.
+- **Every game with opponents who talk: what they say uses the open space beside their face (Patrick, Jan 2).** In One More… that is to the left of it, in full-size letters, instead of squeezed along the edge of the screen.
+- **The library's menu is shorter (Patrick, Jan 2).** The Rivals page is gone; your record is still on the card of each opponent. Restoring an earlier save is gone too, so deleting a profile, resetting a game and linking a device now say that it can't be undone.
 - **One More…: leaving a game unfinished counts as a loss, and you are asked first (Patrick, Jan 2).** Not only Restart: also a new game, a friend in the rival's seat, and deleting the game in progress. Going to the main menu costs nothing, for the game waits there. In the Campaign who goes first is random every time; outside it the loser still goes first in a rematch.
 - **Flip Wizard: the levels of a custom game are in order (Patrick, Jan 2).** Capable used to beat Skilled there. Every level is the same wizard, who remembers more cards and mixes up fewer the higher it is. The Archmage forgets more than before, in the campaign too, so a good memory has a fair chance.
 - **OMG Babies!: fairer computer parents (Patrick, Jan 2).** The third parent no longer plays the first day worse than everybody else. Master makes mistakes too now: at times it rerolls by feel, or buys the Goal with the most Joy without counting.
