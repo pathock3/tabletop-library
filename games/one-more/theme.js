@@ -122,8 +122,6 @@ const OneMoreTheme = String.raw`
 @media (max-height: 560px) { .fan { transform: scale(.7); margin: -24px 0; } .tag { margin: 4px 0 8px; }  }
 .mode.armed { background: linear-gradient(135deg, #ff7a1c, #e0261c); border-color: transparent; }
 .mode.two { flex-direction: column; gap: 4px; }
-.mode.two b { font-size: 26px; }
-.mode.two small { font-size: 16px; font-weight: 600; opacity: .85; }
 .mode.vs { gap: 12px; } .mode.vs:active { transform: none; } .vs .lead { font-size: 26px; }
 .t-pick > .t-button { font-weight: 700; color: var(--text); background: rgba(96,76,214,.28); border: 1.5px solid rgba(165,139,255,.35); } .t-pick > .t-button.on { background: linear-gradient(120deg, #7d5cff, #b45cff); border-color: #e3d6ff; box-shadow: 0 0 14px rgba(165,139,255,.55); } .t-ask { background: rgba(16,12,48,.82); border-color: var(--line); }
 

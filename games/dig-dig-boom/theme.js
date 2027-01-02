@@ -339,7 +339,6 @@ summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .logo .l1 { padding-bottom: .05em; }
 .logo .l2 { margin-top: -.06em; line-height: 1.02; }
 
-.mode :is(b, .b) { font-size: 26px; }
 .hero2 .htrack { position: absolute; left: 23px; top: 10px; display: flex; gap: 3px; }
 .hero2 .hc { font-style: normal; width: 44px; height: 42px; border-radius: 8px; background: #fffaf0; color: #1d1712; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; border: 3px solid #e8344e; opacity: .5; transition: background .25s, opacity .25s; }
 .hero2 .hc.lit { opacity: 1; background: #f9d6dc; }
